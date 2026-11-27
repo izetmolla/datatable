@@ -1,0 +1,44 @@
+---
+title: Async filter options
+description: AsyncOptions meta + filter-options endpoint
+---
+
+# Example: Async filter options
+
+## Column meta
+
+```go
+{
+  ID: "city", AccessorKey: "city", SQLColumn: "city",
+  Header: "City",
+  EnableColumnFilter: true,
+  Meta: &datatable.ColumnMeta{
+    Label: "City",
+    Variant: datatable.VariantSelect,
+    AsyncOptions: &datatable.AsyncOptions{
+      Enabled:     true,
+      URL:         "/users/list/filter-options/city",
+      SearchParam: "search",
+      PageParam:   "page",
+      PerPageParam:"perPage",
+      PerPage:     20,
+      DebounceMs:  300,
+      FetchOnOpen: true,
+    },
+  },
+}
+```
+
+## Endpoint sketch
+
+```go
+func FilterOptions(c fiber.Ctx) error {
+  column := c.Params("column")
+  search := c.Query("search")
+  // page / perPage from query
+  // return [{ label, value }, ...] or { data, pagination }
+  return c.JSON(options)
+}
+```
+
+The React `DataTableFacetedFilter` calls this URL via `useAsyncFilterOptions`.

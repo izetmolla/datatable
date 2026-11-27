@@ -1,0 +1,8 @@
+{
+  "label": "Go backend",
+  "position": 4,
+  "link": {
+    "type": "generated-index",
+    "description": "Install, define columns, parse queries, and run PostgreSQL list APIs."
+  }
+}

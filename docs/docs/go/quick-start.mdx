@@ -1,0 +1,80 @@
+---
+title: Quick start
+description: Minimal Fiber handler with columns, Extract, and postgresql.Find
+---
+
+# Go quick start
+
+## Minimal list handler
+
+```go
+package main
+
+import (
+  "github.com/gofiber/fiber/v3"
+  "github.com/izetmolla/datatable"
+  "github.com/izetmolla/datatable/postgresql"
+  "gorm.io/gorm"
+)
+
+type User struct {
+  ID    string `gorm:"column:id"`
+  Email string `gorm:"column:email"`
+  Name  string `gorm:"column:name"`
+}
+
+func columns() []datatable.Column {
+  return []datatable.Column{
+    {ID: "id", AccessorKey: "id", Hidden: true},
+    {
+      ID: "name", AccessorKey: "name", Header: "Name",
+      EnableSorting: true, EnableColumnFilter: true,
+      Meta: &datatable.ColumnMeta{
+        Label: "Name", Variant: datatable.VariantText,
+        Placeholder: "Search name...",
+      },
+    },
+    {
+      ID: "email", AccessorKey: "email", Header: "Email",
+      EnableSorting: true, EnableColumnFilter: true,
+      Meta: &datatable.ColumnMeta{Label: "Email", Variant: datatable.VariantText},
+    },
+  }
+}
+
+func listUsers(c fiber.Ctx, db *gorm.DB) error {
+  cols := columns()
+  q, err := datatable.ExtractQuery(c.OriginalURL(), cols)
+  if err != nil {
+    return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
+  }
+
+  users, pagination, err := postgresql.Find[User](db.Model(&User{}), q, cols)
+  if err != nil {
+    return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+  }
+
+  return c.JSON(fiber.Map{
+    "data":       users,
+    "pagination": datatable.RenderPagination(pagination),
+  })
+}
+
+func getColumns(c fiber.Ctx) error {
+  return c.JSON(datatable.GetColumns(columns()))
+}
+```
+
+## Prefer the Fiber adapter
+
+```go
+q, err := fiberv3query.Extract(c, cols)
+```
+
+This builds the raw path + query string from the Fiber request URI (more reliable than some `OriginalURL()` edge cases).
+
+## Next steps
+
+- [Columns](./columns) — computed fields, meta, visibility  
+- [PostgreSQL adapters](./postgresql) — `Find` vs `FindRaw`  
+- [Filtering](./filtering) — operators and groups  

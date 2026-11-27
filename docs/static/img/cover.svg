@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420" role="img" aria-label="datatable — server-side tables for Go">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1220"/>
+      <stop offset="0.55" stop-color="#0f1a2c"/>
+      <stop offset="1" stop-color="#102433"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#3b82f6"/>
+    </linearGradient>
+    <linearGradient id="accent-soft" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#0ea5e9"/>
+      <stop offset="1" stop-color="#6366f1"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.22" cy="0.4" r="0.7">
+      <stop offset="0" stop-color="#22d3ee" stop-opacity="0.26"/>
+      <stop offset="0.45" stop-color="#3b82f6" stop-opacity="0.14"/>
+      <stop offset="1" stop-color="#0b1220" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1280" height="420" fill="url(#bg)"/>
+  <rect width="1280" height="420" fill="url(#glow)"/>
+
+  <!-- Soft grid -->
+  <g stroke="#ffffff" stroke-opacity="0.04" stroke-width="1">
+    <path d="M0 70h1280M0 140h1280M0 210h1280M0 280h1280M0 350h1280"/>
+    <path d="M160 0v420M320 0v420M480 0v420M640 0v420M800 0v420M960 0v420M1120 0v420"/>
+  </g>
+
+  <!-- Accent bar -->
+  <rect x="0" y="0" width="1280" height="4" fill="url(#accent)"/>
+
+  <!-- Table mark -->
+  <g transform="translate(88 112)">
+    <rect x="0" y="0" width="150" height="120" rx="16" fill="#111827" stroke="#334155" stroke-width="2"/>
+    <rect x="0" y="0" width="150" height="28" rx="16" fill="url(#accent-soft)"/>
+    <rect x="0" y="14" width="150" height="14" fill="url(#accent-soft)"/>
+    <g stroke="#94a3b8" stroke-opacity="0.55" stroke-width="1.5">
+      <path d="M50 28v92M100 28v92"/>
+      <path d="M0 58h150M0 88h150"/>
+    </g>
+    <g fill="#e2e8f0" opacity="0.9">
+      <rect x="12" y="38" width="26" height="8" rx="2"/>
+      <rect x="62" y="38" width="26" height="8" rx="2"/>
+      <rect x="112" y="38" width="26" height="8" rx="2"/>
+      <rect x="12" y="68" width="26" height="8" rx="2"/>
+      <rect x="62" y="68" width="26" height="8" rx="2"/>
+      <rect x="112" y="68" width="26" height="8" rx="2"/>
+      <rect x="12" y="98" width="26" height="8" rx="2"/>
+      <rect x="62" y="98" width="26" height="8" rx="2"/>
+      <rect x="112" y="98" width="26" height="8" rx="2"/>
+    </g>
+  </g>
+
+  <!-- Wordmark + tagline -->
+  <text x="280" y="185" fill="#f8fafc" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="68" font-weight="700" letter-spacing="-1.5">datatable</text>
+  <text x="284" y="240" fill="#94a3b8" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="26" font-weight="500">Server-side tables for Go — by Izet Molla</text>
+  <text x="284" y="290" fill="#64748b" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="20">Sort · Filter · Paginate · GORM · Fiber</text>
+
+  <!-- Docs chip -->
+  <rect x="284" y="320" rx="18" ry="18" width="318" height="36" fill="#1e293b" stroke="#334155"/>
+  <circle cx="308" cy="338" r="5" fill="#22d3ee"/>
+  <text x="324" y="343" fill="#e2e8f0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15">datatable.izetmolla.com</text>
+</svg>

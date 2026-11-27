@@ -1,0 +1,64 @@
+---
+title: Hooks reference
+description: useDataTable, useServerTableData, useBackendColumns, and more
+---
+
+# Hooks reference
+
+## `useBackendColumns`
+
+Loads `/columns`, converts to `ColumnDef`, merges overrides, refetches on `filterBy` parents.
+
+```ts
+useBackendColumns<T>({
+  fetchColumns,
+  queryKey,
+  prependColumns?,
+  appendColumns?,
+  overrideColumns?,
+  enabled?,
+})
+```
+
+Returns `{ columns, columnVisibility, isLoading, error, refetch, ... }`.
+
+## `useServerTableData`
+
+React Query wrapper around serialized table state.
+
+```ts
+useServerTableData<T>({
+  fetch,
+  queryKey,
+  initialPerPage?,
+  initialSorting?,
+  listAllRecords?,
+  enableAdvancedFilter?,
+  columnIds?,
+  enabled?,
+})
+```
+
+## `useDataTable`
+
+Binds TanStack Table to nuqs / local state (pagination, sorting, filters, selection, visibility).
+
+## `useAsyncFilterOptions` / `isAsyncFilterOptionsEnabled`
+
+Remote faceted option loading for `meta.asyncOptions`.
+
+## `useEditableTableData`
+
+Helpers for optimistic editable row patches.
+
+## `serializeServerTableParams`
+
+```ts
+serializeServerTableParams(state) → Record<string, string>
+```
+
+Keep in sync with Go `ExtractQuery` — see [Query contract](../integration/query-contract).
+
+## Utilities
+
+`getValidFilters`, `convertBackendColumns`, `hasValidFilterVariant`, `dataTableConfig`, constants (`DEFAULT_PER_PAGE`, `DEBOUNCE_MS_DEFAULT`, …).

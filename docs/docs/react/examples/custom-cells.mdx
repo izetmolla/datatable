@@ -1,0 +1,46 @@
+---
+title: Custom cells
+description: overrideColumns for avatars, badges, and rich renderers
+---
+
+# Example: Custom cells
+
+```tsx
+export function getColumnOverrides(): Array<{ id: string } & Partial<ColumnDef<User>>> {
+  return [
+    {
+      id: "name",
+      cell: ({ row }) => (
+        <div className="flex items-center gap-2">
+          <img src={row.original.avatar_url} alt="" className="size-8 rounded-full" />
+          <div>
+            <div className="font-medium">{row.original.name}</div>
+            <div className="text-muted-foreground text-xs">{row.original.email}</div>
+          </div>
+        </div>
+      ),
+    },
+    {
+      id: "roles",
+      cell: ({ row }) => (
+        <div className="flex flex-wrap gap-1">
+          {(row.original.roles ?? []).map((role) => (
+            <Badge key={role} variant="secondary">{role}</Badge>
+          ))}
+        </div>
+      ),
+    },
+    {
+      id: "email_verified",
+      cell: ({ row }) =>
+        row.original.email_verified ? (
+          <Badge>Verified</Badge>
+        ) : (
+          <Badge variant="outline">Unverified</Badge>
+        ),
+    },
+  ];
+}
+```
+
+Filtering and sorting continue to use backend column metadata — only the presentation changes.

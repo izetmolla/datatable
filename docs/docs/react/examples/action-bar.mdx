@@ -1,0 +1,31 @@
+---
+title: Action bar
+description: Bulk actions for selected rows
+---
+
+# Example: Action bar
+
+```tsx
+function UsersTableActionBar({ table }: { table: Table<User> }) {
+  const rows = table.getFilteredSelectedRowModel().rows.map((r) => r.original);
+
+  return (
+    <DataTableActionBar table={table}>
+      <DataTableActionBarSelection table={table} />
+      <DataTableActionBarAction
+        onClick={() => navigator.clipboard.writeText(rows.map((r) => r.id).join("\n"))}
+      >
+        Copy IDs
+      </DataTableActionBarAction>
+      <DataTableActionBarAction onClick={() => exportUsers(rows)}>
+        Export
+      </DataTableActionBarAction>
+    </DataTableActionBar>
+  );
+}
+
+<DataTable
+  enableRowSelection
+  actionBar={(table) => <UsersTableActionBar table={table} />}
+/>
+```

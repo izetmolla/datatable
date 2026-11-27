@@ -1,6 +1,6 @@
 package datatable
 
-import "encoding/json"
+import jsonv2 "encoding/json/v2"
 
 // PageSizeAll is the sentinel page size meaning "return all rows" (no LIMIT/OFFSET).
 const PageSizeAll = -1
@@ -12,6 +12,11 @@ type ColumnMeta struct {
 	Variant     string       `json:"variant"`
 	Placeholder string       `json:"placeholder,omitempty"`
 	Options     []OptionItem `json:"options,omitempty"`
+
+	// AsyncOptions enables remote searchable select/multiSelect options.
+	// When enabled (and URL is set), the frontend does not rely on Options for the
+	// dropdown body; it GETs options on search (debounced) with pagination instead.
+	AsyncOptions *AsyncOptions `json:"asyncOptions,omitempty"`
 
 	// Hidden hides this column's filter input from the simple filter toolbar
 	// (it is still usable in advanced filters). The column itself is unaffected.
@@ -27,11 +32,39 @@ type ColumnMeta struct {
 	// endpoint, forwarding the referenced filter value as a query parameter so the backend
 	// can recompute Options accordingly (e.g. faculties depend on study_level).
 	FilterBy string `json:"filterBy,omitempty"`
+
+	// Editable enables double-click inline editing on the frontend when onCellEdit is set.
+	// Use true for a text editor (or select/multiSelect when Variant+Options match),
+	// or pass a CellEditorConfig-shaped object: { "type": "select", "options": [...] }.
+	Editable any `json:"editable,omitempty"`
 }
 
 type OptionItem struct {
 	Label string `json:"label"`
 	Value string `json:"value"`
+}
+
+// AsyncOptions configures remote option loading for select / multiSelect filters.
+type AsyncOptions struct {
+	// Enabled turns on async option search. When false/omitted with no URL, static Options are used.
+	Enabled bool `json:"enabled,omitempty"`
+	// URL is a relative API path for GET option search (e.g. "/users/list/filter-options/city").
+	URL string `json:"url,omitempty"`
+	// SearchParam query key for the search string (default "search").
+	SearchParam string `json:"searchParam,omitempty"`
+	// PageParam query key for the page number (default "page").
+	PageParam string `json:"pageParam,omitempty"`
+	// PerPageParam query key for page size (default "perPage").
+	PerPageParam string `json:"perPageParam,omitempty"`
+	// PerPage is the page size requested by the client (default 20).
+	PerPage int `json:"perPage,omitempty"`
+	// DebounceMs delays search requests while typing (default 300).
+	DebounceMs int `json:"debounceMs,omitempty"`
+	// MinChars requires at least N characters before fetching (default 0).
+	MinChars int `json:"minChars,omitempty"`
+	// FetchOnOpen fetches the first page with an empty search when the popover opens.
+	// When false, options load only after the user types (respecting MinChars).
+	FetchOnOpen bool `json:"fetchOnOpen,omitempty"`
 }
 
 // Column is the backend column definition for the datatable (TanStack Table–aligned).
@@ -91,68 +124,50 @@ type Pagination struct {
 	PageCount  int64 `json:"pageCount"`
 }
 
+// RenderPagination returns pagination suitable for JSON responses.
+// Prefer TableQuery.BuildPagination when constructing from a total count.
 func RenderPagination(pagination Pagination) Pagination {
-	return Pagination{
-		Page:       pagination.Page,
-		Limit:      pagination.Limit,
-		Total:      pagination.Total,
-		TotalPages: pagination.TotalPages,
-		PageCount:  pagination.PageCount,
-	}
+	return pagination
 }
 
-// Bool returns a pointer to b. Use for DefaultVisible (e.g. Bool(false) = column not rendered by default).
+// Bool returns a pointer to b (optional bool fields / API helpers).
 func Bool(b bool) *bool { return &b }
 
 // Example: column that is not rendered on the table (e.g. row id for keys).
 //
 // Include it in your columns slice so the backend can use it for filtering/sorting
-// and the frontend has a stable row key; set DefaultVisible to Bool(false) so the
-// column is hidden by default and does not render in the table UI.
+// and the frontend has a stable row key; set Hidden: true so the column is omitted
+// from default columnVisibility (GetColumns sets visibility to !Hidden).
 //
-//   idColumn := datatable.Column{
-//       ID:                 "id",
-//       AccessorKey:        "id",
-//       Header:             "ID",
-//       EnableSorting:      true,
-//       EnableColumnFilter: false,
-//       EnableHiding:       true,
-//       DefaultVisible:     datatable.Bool(false), // not rendered by default
-//   }
-//
-// Or a column only used in exports/row actions, never shown:
-//
-//   internalRef := datatable.Column{
-//       ID:                 "internal_ref",
-//       SQLColumn:          "internal_ref",
-//       AccessorKey:        "internalRef",
-//       Header:             "Ref",
-//       EnableSorting:      false,
-//       EnableColumnFilter: false,
-//       EnableHiding:       true,
-//       DefaultVisible:     datatable.Bool(false),
-//   }
+//	idColumn := datatable.Column{
+//		ID:                 "id",
+//		AccessorKey:        "id",
+//		Header:             "ID",
+//		EnableSorting:      true,
+//		EnableColumnFilter: false,
+//		EnableHiding:       true,
+//		Hidden:             true, // not visible by default
+//	}
 
 type GetColumnsType struct {
 	Columns          []Column        `json:"columns"`
 	ColumnVisibility map[string]bool `json:"columnVisibility"`
 }
 
-// GetDataColumns returns only columns that are marked OnlyOnDataTable (e.g. for data fetch/SQL).
-// Uses a new slice so the input is not modified; pointers are not needed for performance at typical column counts.
+// GetColumns returns columns plus a columnVisibility map (id → visible).
+// Hidden columns are included in Columns but marked false in ColumnVisibility.
 func GetColumns(columns []Column) GetColumnsType {
 	out := GetColumnsType{
 		Columns:          make([]Column, 0, len(columns)),
-		ColumnVisibility: make(map[string]bool),
+		ColumnVisibility: make(map[string]bool, len(columns)),
 	}
 	for _, c := range columns {
 		out.Columns = append(out.Columns, c)
-		out.ColumnVisibility[c.ID] = !c.Hidden
+		if c.ID != "" {
+			out.ColumnVisibility[c.ID] = !c.Hidden
+		}
 	}
-	return GetColumnsType{
-		Columns:          out.Columns,
-		ColumnVisibility: out.ColumnVisibility,
-	}
+	return out
 }
 
 // FormatContent updates content in place. content is a slice of rows; each row is a map with keys = column IDs (or AccessorKey).
@@ -189,12 +204,12 @@ func FormatContent(content *[]map[string]any, columns []Column) {
 			switch val := v.(type) {
 			case string:
 				var parsed any
-				if err := json.Unmarshal([]byte(val), &parsed); err == nil {
+				if err := jsonv2.Unmarshal([]byte(val), &parsed); err == nil {
 					row[key] = parsed
 				}
 			case []byte:
 				var parsed any
-				if err := json.Unmarshal(val, &parsed); err == nil {
+				if err := jsonv2.Unmarshal(val, &parsed); err == nil {
 					row[key] = parsed
 				}
 			}

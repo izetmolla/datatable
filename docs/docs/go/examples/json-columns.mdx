@@ -1,0 +1,27 @@
+---
+title: JSON / roles columns
+description: IsJSON multiSelect filters and FormatContent
+---
+
+# Example: JSON / roles columns
+
+```go
+{
+  ID: "roles", AccessorKey: "roles", SQLColumn: "roles",
+  IsJSON: true,
+  EnableColumnFilter: true,
+  Meta: &datatable.ColumnMeta{
+    Label: "Roles",
+    Variant: datatable.VariantMultiSelect,
+    Options: []datatable.OptionItem{
+      {Label: "Admin", Value: "admin"},
+      {Label: "User", Value: "user"},
+    },
+    Editable: true,
+  },
+}
+```
+
+- `inArray` / `notInArray` generate JSONB EXISTS predicates.  
+- The special `roles` column id also matches `role:%` grant prefixes.  
+- Call `FormatContent` so clients receive arrays instead of raw JSON strings.

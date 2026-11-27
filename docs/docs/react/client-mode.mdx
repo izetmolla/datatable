@@ -1,0 +1,37 @@
+---
+title: Client mode
+description: In-browser filter, sort, and paginate with source.type client
+---
+
+# Client mode
+
+Use for small datasets, pickers, or offline tables.
+
+```tsx
+<DataTable<Tag>
+  columns={tagColumns}
+  source={{ type: "client", data: tags }}
+  enableToolbar
+  enablePagination
+  getRowId={(r) => r.id}
+/>
+```
+
+## Behavior
+
+- TanStack `getFilteredRowModel` / `getSortedRowModel` / `getPaginationRowModel`  
+- No `useServerTableData` network calls  
+- URL persistence still works unless `disableParamPersistence`
+
+## Dialogs
+
+```tsx
+<DataTable
+  source={{ type: "client", data: options }}
+  disableParamPersistence
+  fillHeight
+  enableRowSelection
+/>
+```
+
+Local state provider keeps page/sort/filters out of the address bar.

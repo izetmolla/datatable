@@ -1,0 +1,41 @@
+---
+title: Sorting
+description: Multi-column ORDER BY from TableQuery.Sorts
+---
+
+# Sorting
+
+## Model
+
+```go
+type Sort struct {
+  ID   string `json:"id"`
+  Desc bool   `json:"desc"`
+}
+```
+
+Slice order = SQL precedence (primary sort first).
+
+## Mapping
+
+```go
+sortMap := datatable.SortColumnNameByID(columns)
+// only EnableSorting: true; uses SortSQLColumn when set
+order := datatable.OrderByClause(q.Sorts, sortMap)
+// " ORDER BY email DESC, name ASC"
+```
+
+`postgresql.Find` applies GORM `.Order()` per sort entry.  
+`FindRaw` appends `OrderByClause` to the built SQL.
+
+## Example request
+
+```
+sorting=[{"id":"created_at","desc":true},{"id":"email","desc":false}]
+```
+
+## Tips
+
+- Hidden id columns can still be sortable (`Hidden: true`, `EnableSorting: true`).  
+- Unknown sort IDs are ignored during parse.  
+- For display expressions, set `SortSQLColumn` to a stable indexed column when possible.

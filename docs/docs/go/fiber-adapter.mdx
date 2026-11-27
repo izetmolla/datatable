@@ -1,0 +1,35 @@
+---
+title: Fiber adapter
+description: fiberv3query helpers for Fiber v3 handlers
+---
+
+# Fiber adapter
+
+```go
+import "github.com/izetmolla/datatable/adapters/fiberv3query"
+```
+
+## Extract
+
+```go
+q, err := fiberv3query.Extract(c, columns)
+```
+
+Builds `path + "?" + query` from the request URI and calls `datatable.ExtractQuery`.
+
+## Filter helpers (columns endpoints)
+
+Useful when options depend on another filter (`Meta.FilterBy`):
+
+```go
+parent := fiberv3query.GetFilterValue(c, "country") // first value or ""
+all := fiberv3query.GetFilter(c, "roles")           // []string
+```
+
+## Pagination only
+
+```go
+p := fiberv3query.GetPagination(c)
+```
+
+Lightweight bracket pagination parse without full column validation.

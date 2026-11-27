@@ -1,0 +1,94 @@
+---
+title: Column definitions
+description: Define Column and ColumnMeta for SQL mapping and frontend UI
+---
+
+# Column definitions
+
+`datatable.Column` is returned by your columns API and reused for parsing + SQL.
+
+## Core fields
+
+| Field | Purpose |
+|-------|---------|
+| `ID` | Stable key for sort/filter state (**required**) |
+| `AccessorKey` | Row JSON key (usually same as `ID`) |
+| `SQLColumn` | SELECT expression (`first_name`, `CONCAT(...)`, subquery) |
+| `FilterSQLColumn` | WHERE override when display ≠ filter value |
+| `SortSQLColumn` | ORDER BY override |
+| `IsEmptySQL` / `IsNotEmptySQL` | Custom empty checks for expressions |
+| `IsJSON` | `FormatContent` parses JSON strings; special multiSelect SQL |
+| `Header` / `Footer` | UI labels |
+| `EnableSorting` / `EnableColumnFilter` / `EnableHiding` | Capabilities |
+| `EnableOnlyAdvancedFilters` | Hide from simple toolbar (UI) |
+| `Hidden` | Default grid visibility (`columnVisibility`) |
+| `Pinned` | `"left"` \| `"right"` |
+| `Size` / `MinSize` / `MaxSize` | Width hints |
+| `Meta` | Labels, variant, options, async, editable |
+
+## Meta (`ColumnMeta`)
+
+```go
+Meta: &datatable.ColumnMeta{
+  Label:       "Email",
+  Variant:     datatable.VariantText, // text|number|range|date|dateRange|boolean|select|multiSelect
+  Placeholder: "Search email...",
+  Options:     []datatable.OptionItem{{Label: "Admin", Value: "admin"}},
+  AsyncOptions: &datatable.AsyncOptions{
+    Enabled: true,
+    URL: "/users/list/filter-options/city",
+    FetchOnOpen: true,
+  },
+  Hidden:   false, // hide filter in simple toolbar only
+  Disabled: false,
+  FilterBy: "country", // refetch columns when parent filter changes
+  Editable: true,      // or map[string]any{"type":"select", ...}
+}
+```
+
+## Patterns
+
+### Hidden primary key
+
+```go
+{ID: "id", AccessorKey: "id", SQLColumn: "id", Hidden: true, EnableSorting: true}
+```
+
+### Computed display + filter by id
+
+```go
+{
+  ID: "faculty_name", AccessorKey: "faculty_name",
+  SQLColumn:       `(SELECT f.name FROM ... LIMIT 1)`,
+  FilterSQLColumn: `(SELECT f.id FROM ... LIMIT 1)`,
+  EnableColumnFilter: true,
+  Meta: &datatable.ColumnMeta{Variant: datatable.VariantSelect, Options: opts},
+}
+```
+
+### Advanced-only field
+
+```go
+{
+  ID: "state", AccessorKey: "state",
+  EnableOnlyAdvancedFilters: true,
+  EnableColumnFilter: true,
+  Meta: &datatable.ColumnMeta{Variant: datatable.VariantText, Label: "State"},
+}
+```
+
+## API helper
+
+```go
+payload := datatable.GetColumns(columns)
+// { columns: [...], columnVisibility: { id: false, email: true } }
+```
+
+## Helpers on `Columns`
+
+```go
+cols := datatable.Columns(columns)
+cols.Lookup()    // map by id / accessor
+cols.ValidKeys() // whitelist for ExtractQuery
+cols.IDs()
+```

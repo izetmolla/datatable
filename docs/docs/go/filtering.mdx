@@ -1,0 +1,76 @@
+---
+title: Filtering
+description: Operators, variants, nested groups, and SQL generation
+---
+
+# Filtering
+
+## Building WHERE clauses
+
+Prefer parameterized SQL:
+
+```go
+where, args := datatable.ConditionsFromFilters(q.Filters, q.JoinOperator, columns)
+if where != "" {
+  db = db.Where(where, args...)
+}
+```
+
+Raw / inlined (used internally by `FindRaw`):
+
+```go
+sql := datatable.ConditionsFromFiltersWithoutargs(q.Filters, q.JoinOperator, columns)
+```
+
+## Column SQL maps
+
+```go
+datatable.FilterColumnNameByID(columns) // honors FilterSQLColumn
+datatable.ColumnNameByID(columns)       // general / SELECT
+```
+
+## Nested groups
+
+```json
+[
+  {"id":"email","operator":"iLike","value":"@","variant":"text"},
+  {
+    "type":"group",
+    "joinOperator":"or",
+    "filters":[
+      {"id":"country","operator":"eq","value":"AL"},
+      {"id":"country","operator":"eq","value":"XK"}
+    ]
+  }
+]
+```
+
+Groups become parenthesized SQL; join operators combine left-to-right.
+
+## Special cases
+
+### Text → accent-insensitive ILIKE
+
+For `variant=text`, `eq` / missing operator becomes ILIKE with `unaccent`.
+
+### JSON / roles
+
+- `IsJSON` + multiSelect → `jsonb_array_elements_text` containment  
+- Column id/accessor `roles` → grant matching with `role` and `role:%` prefixes  
+
+Always call `datatable.FormatContent(&rows, columns)` before returning maps with JSON string fields.
+
+### Date ranges
+
+`isBetween` with date variants converts large epoch-ms values via `to_timestamp(ms/1000)`.
+
+### Expression empty checks
+
+Computed `SQLColumn` uses `NULLIF(TRIM(expr),'')` unless you set `IsEmptySQL` / `IsNotEmptySQL`.
+
+## Debug formatters
+
+```go
+datatable.FormatFilter(f)
+datatable.FormatTableQueryFilters(q)
+```

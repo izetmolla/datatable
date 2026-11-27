@@ -1,0 +1,47 @@
+---
+title: Manual WHERE
+description: Apply ConditionsFromFilters to a custom GORM query
+---
+
+# Use case: Manual WHERE
+
+When adapters are not enough (extra scopes, soft-delete, tenancy):
+
+```go
+q, err := fiberv3query.Extract(c, columns)
+if err != nil { /* 400 */ }
+
+db := postgres.Model(&models.Order{}).Where("tenant_id = ?", tenantID)
+
+where, args := datatable.ConditionsFromFilters(q.Filters, q.JoinOperator, columns)
+if where != "" {
+  db = db.Where(where, args...)
+}
+
+sortMap := datatable.SortColumnNameByID(columns)
+for _, s := range q.Sorts {
+  col, ok := sortMap[s.ID]
+  if !ok { continue }
+  if s.Desc {
+    db = db.Order(col + " DESC")
+  } else {
+    db = db.Order(col + " ASC")
+  }
+}
+
+var total int64
+if err := db.Count(&total).Error; err != nil { /* 500 */ }
+
+size, listAll := q.NormalizedPageSize()
+if !listAll {
+  db = db.Offset(q.Offset()).Limit(size)
+}
+
+var rows []models.Order
+if err := db.Find(&rows).Error; err != nil { /* 500 */ }
+
+return c.JSON(fiber.Map{
+  "data":       rows,
+  "pagination": datatable.RenderPagination(q.BuildPagination(total)),
+})
+```

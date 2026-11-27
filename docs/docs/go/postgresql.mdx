@@ -1,0 +1,79 @@
+---
+title: PostgreSQL adapters
+description: postgresql.Find, FindRaw, joins, and ScanInto
+---
+
+# PostgreSQL adapters
+
+Package: `github.com/izetmolla/datatable/postgresql`
+
+## Decision guide
+
+| Situation | Use |
+|-----------|-----|
+| Model fields map 1:1 | `Find[Model]` |
+| CONCAT / subqueries / dynamic keys | `FindRaw[map[string]any]` |
+| Extra JOINs | `FindRaw` + `AddJoin` |
+| Extra static WHERE | `AddWhere` |
+| Map rows to DTOs | `ScanInto` |
+
+## Find (GORM)
+
+```go
+users, pagination, err := postgresql.Find[User](
+  db.Model(&User{}),
+  q,
+  columns,
+)
+```
+
+Flow: filters → sort → `Count` → `Limit`/`Offset` → `Find`.
+
+Uses parameterized `ConditionsFromFilters`.
+
+## FindRaw
+
+```go
+rows, pagination, err := postgresql.FindRaw[map[string]any](
+  db, q, columns, "users",
+).
+  AddJoin("LEFT JOIN profiles p ON p.user_id = users.id").
+  AddWhere("users.deleted_at IS NULL").
+  Run()
+```
+
+Builds:
+
+```sql
+SELECT <expr AS id>, ... FROM users
+[JOINs]
+WHERE ...
+ORDER BY ...
+LIMIT ... OFFSET ...
+```
+
+A matching `COUNT(*)` query uses the same FROM / JOIN / WHERE.
+
+### ScanInto
+
+```go
+items, pagination, err := postgresql.FindRaw[map[string]any](db, q, columns, "users").
+  ScanInto(func(row map[string]any) UserDTO {
+    return UserDTO{Email: row["email"].(string)}
+  })
+```
+
+## FormatContent
+
+```go
+datatable.FormatContent(&rows, columns)
+```
+
+Parses string/bytes JSON for columns with `IsJSON: true` so the API returns arrays/objects.
+
+## Manual escape hatch
+
+```go
+where, args := datatable.ConditionsFromFilters(q.Filters, q.JoinOperator, columns)
+order := datatable.OrderByClause(q.Sorts, datatable.SortColumnNameByID(columns))
+```

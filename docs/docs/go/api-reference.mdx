@@ -1,0 +1,49 @@
+---
+title: API reference
+description: Exported types and functions in github.com/izetmolla/datatable
+---
+
+# API reference
+
+Canonical docs also on [pkg.go.dev/github.com/izetmolla/datatable](https://pkg.go.dev/github.com/izetmolla/datatable).
+
+## Constants
+
+- `PageSizeAll = -1`
+- Operators: `OpILike`, `OpNotILike`, `OpEq`, `OpNe`, `OpInArray`, `OpNotInArray`, `OpIsEmpty`, `OpIsNotEmpty`, `OpLt`, `OpLte`, `OpGt`, `OpGte`, `OpIsBetween`, `OpIsRelativeToToday`
+- Variants: `VariantText`, `VariantNumber`, `VariantRange`, `VariantDate`, `VariantDateRange`, `VariantBoolean`, `VariantSelect`, `VariantMultiSelect`
+- Joins: `JoinAnd`, `JoinOr`
+- Slices: `AllOperators`, `JoinOperators`
+
+## Root package functions
+
+| Function | Role |
+|----------|------|
+| `ExtractQuery` | URL → `TableQuery` |
+| `GetColumns` | Columns API payload + visibility |
+| `FormatContent` | Parse JSON columns in row maps |
+| `ConditionsFromFilters` | Parameterized WHERE |
+| `ConditionsFromFiltersWithoutargs` | Inlined WHERE |
+| `ColumnNameByID` / `FilterColumnNameByID` / `SortColumnNameByID` | SQL maps |
+| `OrderByClause` | ORDER BY fragment |
+| `ColumnByID` / `FilterValues` / `NormalizeFilterOperator` | Filter helpers |
+| `EmptyCheckSQL` / `NotEmptyCheckSQL` | Empty SQL fragments |
+| `Bool` | `*bool` helper |
+| `RenderPagination` | Pass-through pagination JSON |
+| `PostgreSQL*` helpers | Accent-insensitive LIKE builders |
+
+## Types
+
+- `Column`, `ColumnMeta`, `OptionItem`, `AsyncOptions`
+- `TableQuery`, `Sort`, `Filter`
+- `Pagination`, `GetColumnsType`
+- `Columns` (`[]Column` with helpers)
+
+## Subpackages
+
+| Package | API |
+|---------|-----|
+| `postgresql` | `Find`, `FindRaw`, `RawQueryBuilder` |
+| `adapters/fiberv3query` | `Extract`, `GetFilter`, `GetFilterValue`, `GetPagination` |
+
+For narrative guides see [Quick start](./quick-start) and [Examples](./examples/gorm-list).

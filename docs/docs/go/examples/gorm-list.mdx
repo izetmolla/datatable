@@ -1,0 +1,60 @@
+---
+title: GORM list
+description: postgresql.Find with a typed model
+---
+
+# Example: GORM list
+
+```go
+type Resource struct {
+  ID        uuid.UUID `gorm:"type:uuid;primaryKey"`
+  Name      string
+  Status    string
+  CreatedAt time.Time
+}
+
+func resourceColumns() []datatable.Column {
+  return []datatable.Column{
+    {ID: "id", AccessorKey: "id", Hidden: true},
+    {
+      ID: "name", AccessorKey: "name", Header: "Name",
+      EnableSorting: true, EnableColumnFilter: true,
+      Meta: &datatable.ColumnMeta{Variant: datatable.VariantText, Label: "Name"},
+    },
+    {
+      ID: "status", AccessorKey: "status", Header: "Status",
+      EnableSorting: true, EnableColumnFilter: true,
+      Meta: &datatable.ColumnMeta{
+        Variant: datatable.VariantSelect,
+        Options: []datatable.OptionItem{
+          {Label: "Active", Value: "active"},
+          {Label: "Archived", Value: "archived"},
+        },
+      },
+    },
+    {
+      ID: "created_at", AccessorKey: "created_at", Header: "Created",
+      EnableSorting: true, EnableColumnFilter: true,
+      Meta: &datatable.ColumnMeta{Variant: datatable.VariantDateRange, Label: "Created"},
+    },
+  }
+}
+
+func ListResources(c fiber.Ctx, db *gorm.DB) error {
+  cols := resourceColumns()
+  q, err := fiberv3query.Extract(c, cols)
+  if err != nil {
+    return c.Status(400).JSON(fiber.Map{"error": err.Error()})
+  }
+
+  items, pagination, err := postgresql.Find[Resource](db.Model(&Resource{}), q, cols)
+  if err != nil {
+    return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+  }
+
+  return c.JSON(fiber.Map{
+    "data":       items,
+    "pagination": datatable.RenderPagination(pagination),
+  })
+}
+```

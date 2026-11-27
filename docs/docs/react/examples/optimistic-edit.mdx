@@ -1,0 +1,35 @@
+---
+title: Optimistic cell edit
+description: Patch React Query cache on onCellEdit then persist
+---
+
+# Use case: Optimistic cell edit
+
+```tsx
+const queryClient = useQueryClient();
+
+async function onCellEdit(event: CellEditEvent<User>) {
+  const { row, columnId, value } = event;
+
+  queryClient.setQueriesData({ queryKey: [USERS_KEY, "list"] }, (old: any) => {
+    if (!old?.data) return old;
+    return {
+      ...old,
+      data: old.data.map((item: User) =>
+        item.id === row.id ? { ...item, [columnId]: value } : item,
+      ),
+    };
+  });
+
+  try {
+    await patchUser(row.id, { [columnId]: value });
+  } catch (err) {
+    void queryClient.invalidateQueries({ queryKey: [USERS_KEY, "list"] });
+    toast.error("Save failed");
+  }
+}
+
+<DataTable onCellEdit={onCellEdit} tableId="users" tableName="Users" />
+```
+
+Backend columns mark fields with `Meta.Editable: true` (or editor config).

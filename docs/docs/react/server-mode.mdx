@@ -1,0 +1,68 @@
+---
+title: Server mode
+description: React Query + serializeServerTableParams for remote lists
+---
+
+# Server mode
+
+```tsx
+source={{
+  type: "server",
+  options: {
+    fetch: (params) => getList(params),
+    queryKey: (params) => ["resource", "list", params],
+    initialPerPage: 10,
+    initialSorting: [{ id: "created_at", desc: true }],
+    enableAdvancedFilter: true,
+    columnIds: undefined, // optional whitelist for URL parsers
+    enabled: true,
+  },
+}}
+```
+
+## Pipeline
+
+```
+URL/local state
+  → ServerTableState
+  → serializeServerTableParams
+  → React Query (key includes JSON.stringify(params))
+  → fetch(params)
+  → { data, pagination }
+```
+
+## Expected response
+
+```ts
+interface ResponseWithPagination<T> {
+  data: T[];
+  pagination: {
+    page: number;
+    limit: number;
+    pageCount: number;
+    total: number;
+    total_pages: number;
+  };
+}
+```
+
+`useServerTableData` uses `placeholderData: previous` to avoid flicker while refetching.
+
+## Invalidate after writes
+
+```ts
+void queryClient.invalidateQueries({ queryKey: [KEY, "list"] });
+```
+
+## Custom fetch wrappers
+
+```tsx
+const fetchList = useMemo(
+  () => async (params: unknown) => {
+    const body = await getList(params);
+    setExtra(body.meta);
+    return body;
+  },
+  [],
+);
+```

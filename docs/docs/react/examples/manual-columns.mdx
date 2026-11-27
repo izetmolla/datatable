@@ -1,0 +1,50 @@
+---
+title: Manual columns
+description: Define ColumnDef[] without a backend columns endpoint
+---
+
+# Use case: Manual columns
+
+When you do not expose `GET /columns`, build TanStack columns yourself:
+
+```tsx
+const columns: ColumnDef<Product>[] = [
+  {
+    id: "sku",
+    accessorKey: "sku",
+    header: ({ column }) => <DataTableColumnHeader column={column} title="SKU" />,
+    enableSorting: true,
+    enableColumnFilter: true,
+    meta: { variant: "text", label: "SKU", placeholder: "Search SKU..." },
+  },
+  {
+    id: "status",
+    accessorKey: "status",
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Status" />,
+    enableColumnFilter: true,
+    meta: {
+      variant: "multiSelect",
+      label: "Status",
+      options: [
+        { label: "Active", value: "active" },
+        { label: "Draft", value: "draft" },
+      ],
+    },
+  },
+];
+
+<DataTable
+  columns={columns}
+  source={{
+    type: "server",
+    options: {
+      fetch: (params) => getProducts(params),
+      queryKey: (params) => ["products", params],
+    },
+  }}
+  enableToolbar
+  enablePagination
+/>
+```
+
+Keep `id` values identical to Go column IDs so sorts/filters are not dropped.

@@ -79,6 +79,40 @@ func (b *RawQueryBuilder[T]) AddWhere(condition string) *RawQueryBuilder[T] {
 // When T is map[string]any, each row is scanned into a map (column name -> value), which works for
 // raw SELECTs with any number of columns. Use FindRaw[map[string]any](...).Run() for that case.
 func (b *RawQueryBuilder[T]) Run() ([]T, datatable.Pagination, error) {
+	sql, totalSQL := b.buildSQL()
+
+	// When T is map[string]any, we scan each row into a map (one pointer per column).
+	typ := reflect.TypeFor[T]()
+	if typ.Kind() == reflect.Map && typ.Key().Kind() == reflect.String {
+		return b.runScanIntoMaps(sql, totalSQL)
+	}
+	// Otherwise use Gorm's Scan into a slice of T (works for structs with matching fields).
+	var dest []T
+	if err := b.db.Raw(sql).Scan(&dest).Error; err != nil {
+		return nil, datatable.Pagination{}, err
+	}
+	pagination, err := b.paginationFromCount(totalSQL)
+	if err != nil {
+		return nil, datatable.Pagination{}, err
+	}
+	return dest, pagination, nil
+}
+
+// ScanInto runs the query and maps each row of type T into U via fn.
+// Generic method (Go 1.27) — keeps transforms on the builder without a package-level helper.
+func (b *RawQueryBuilder[T]) ScanInto[U any](fn func(T) U) ([]U, datatable.Pagination, error) {
+	rows, pagination, err := b.Run()
+	if err != nil {
+		return nil, datatable.Pagination{}, err
+	}
+	out := make([]U, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, fn(row))
+	}
+	return out, pagination, nil
+}
+
+func (b *RawQueryBuilder[T]) buildSQL() (querySQL, totalSQL string) {
 	var sql strings.Builder
 	var totalSql strings.Builder
 
@@ -105,18 +139,18 @@ func (b *RawQueryBuilder[T]) Run() ([]T, datatable.Pagination, error) {
 	if b.where != "" {
 		fmt.Fprintf(&totalSql, " WHERE %s", b.where)
 	}
+	return sql.String(), totalSql.String()
+}
 
-	// When T is map[string]any, we scan each row into a map (one pointer per column).
-	typ := reflect.TypeFor[T]()
-	if typ.Kind() == reflect.Map && typ.Key().Kind() == reflect.String {
-		return b.runScanIntoMaps(sql.String(), totalSql.String())
+func (b *RawQueryBuilder[T]) paginationFromCount(totalSQL string) (datatable.Pagination, error) {
+	total, pageCount, err := b.getPageCalculation(totalSQL, int64(b.q.PageSize))
+	if err != nil {
+		return datatable.Pagination{}, err
 	}
-	// Otherwise use Gorm's Scan into a slice of T (works for structs with matching fields).
-	var dest []T
-	if err := b.db.Raw(sql.String()).Scan(&dest).Error; err != nil {
-		return nil, datatable.Pagination{}, err
-	}
-	return dest, datatable.Pagination{}, nil
+	p := b.q.BuildPagination(total)
+	p.PageCount = pageCount
+	p.TotalPages = int(pageCount)
+	return p, nil
 }
 
 // runScanIntoMaps runs the raw SQL and scans each row into map[string]any, then returns []T.
@@ -160,15 +194,11 @@ func (b *RawQueryBuilder[T]) runScanIntoMaps(sql string, totalSql string) ([]T, 
 		data = next
 	}
 
-	total, pageCount, err := b.getPageCalculation(totalSql, int64(b.q.PageSize))
+	pagination, err := b.paginationFromCount(totalSql)
 	if err != nil {
 		return nil, datatable.Pagination{}, err
 	}
-
-	return data, datatable.Pagination{
-		Total:     total,
-		PageCount: pageCount,
-	}, nil
+	return data, pagination, nil
 }
 
 func createSelect(columns []datatable.Column) string {

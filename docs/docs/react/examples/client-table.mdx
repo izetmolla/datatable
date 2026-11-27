@@ -1,0 +1,35 @@
+---
+title: Client table
+description: In-memory dataset with local filtering
+---
+
+# Example: Client table
+
+```tsx
+const columns: ColumnDef<Country>[] = [
+  {
+    id: "name",
+    accessorKey: "name",
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Name" />,
+    enableColumnFilter: true,
+    meta: { variant: "text", label: "Name" },
+  },
+  {
+    id: "code",
+    accessorKey: "code",
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Code" />,
+    enableColumnFilter: true,
+    meta: { variant: "text", label: "Code" },
+  },
+];
+
+<DataTable
+  columns={columns}
+  source={{ type: "client", data: countries }}
+  enableToolbar
+  enablePagination
+  getRowId={(r) => r.code}
+/>
+```
+
+No backend list endpoint required. For hybrid setups, still load column defs via `useBackendColumns` while keeping `source.type: "client"`.

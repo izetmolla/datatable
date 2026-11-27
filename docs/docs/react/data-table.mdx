@@ -1,0 +1,51 @@
+---
+title: DataTable component
+description: Props, sources, and composition of the public DataTable
+---
+
+# `<DataTable />`
+
+Single entry component for server and client tables.
+
+## Props
+
+| Prop | Type | Description |
+|------|------|-------------|
+| `columns` | `ColumnDef<T>[]` | TanStack columns |
+| `source` | `{ type: "server", options }` \| `{ type: "client", data }` | Data source |
+| `initialState` | Partial table state + `sorting` | Initial sort/visibility/pinning |
+| `getRowId` | `(row) => string` | Stable row id |
+| `rowIdKey` | `keyof T` | Fallback id field if no `getRowId` |
+| `enableRowSelection` | `boolean` | Checkbox column + selection |
+| `enableToolbar` | `boolean` | Sort/filter toolbar |
+| `enableAdvancedFilter` | `boolean` | Allow advanced mode toggle |
+| `enablePagination` | `boolean` | Pagination footer |
+| `showTotalRows` | `boolean` | Show total beside page size |
+| `actionBar` | `ReactNode` \| `(table) => ReactNode` | Bulk actions when selected |
+| `toolbarChildren` | `ReactNode` | Extra toolbar controls |
+| `onSelectionChange` | `(rows) => void` | Selection callback |
+| `disableParamPersistence` | `boolean` | Keep state in memory (dialogs) |
+| `fillHeight` | `boolean` | Stretch body for dialogs |
+| `stickyHeader` | `boolean` | Sticky column headers |
+| `tableId` / `tableName` | `string` | Included in cell edit events |
+| `onCellEdit` | `(event) => void` | Inline edit commit |
+| `className` | `string` | Wrapper class |
+
+## Subcomponents (advanced)
+
+Also exported for custom layouts:
+
+- `DataTableContent` — table shell + pagination  
+- `DataTableToolbar` / `DataTableAdvancedToolbar`  
+- `DataTableFilterList` / `DataTableSortList`  
+- `DataTablePagination` / `DataTableColumnHeader`  
+- `DataTableEditableCell` / `DataTableSkeleton`  
+
+## Internal wiring
+
+1. Optional `DataTableLocalStateProvider` when URL persistence is off  
+2. `useServerTableData` when `source.type === "server"`  
+3. `useDataTable` binds TanStack ↔ URL/local state  
+4. Toolbar switches simple ↔ advanced based on `filterFlag` / URL filters  
+
+See [Architecture](../architecture).

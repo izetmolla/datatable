@@ -1,0 +1,58 @@
+.features {
+  display: block;
+  padding: 4rem 0 5rem;
+  background:
+    linear-gradient(180deg, rgba(14, 165, 233, 0.04), transparent 40%),
+    var(--ifm-background-color);
+}
+
+.sectionIntro {
+  max-width: 640px;
+  margin: 0 auto 2.5rem;
+  text-align: center;
+}
+
+.sectionIntro p {
+  color: var(--dt-muted);
+  font-size: 1.05rem;
+}
+
+.featureCol {
+  margin-bottom: 1.25rem;
+}
+
+.featureCard {
+  display: block;
+  height: 100%;
+  padding: 1.35rem 1.25rem;
+  border: 1px solid var(--dt-border);
+  border-radius: 14px;
+  background: var(--ifm-background-surface-color, var(--ifm-card-background-color));
+  text-decoration: none !important;
+  color: inherit;
+  transition: border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+.featureCard:hover {
+  border-color: var(--ifm-color-primary);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(14, 165, 233, 0.12);
+}
+
+.featureCard h3 {
+  margin-bottom: 0.5rem;
+  font-size: 1.1rem;
+}
+
+.featureCard p {
+  margin-bottom: 0.85rem;
+  color: var(--dt-muted);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.featureLink {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ifm-color-primary);
+}

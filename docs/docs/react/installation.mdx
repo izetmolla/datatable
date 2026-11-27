@@ -1,0 +1,62 @@
+---
+title: Installation
+description: Install the DataTable React package via shadcn CLI or monorepo path
+---
+
+# React installation
+
+## Recommended — shadcn CLI
+
+From any shadcn-enabled app:
+
+```bash
+bunx shadcn@latest add https://raw.githubusercontent.com/izetmolla/datatable/main/registry/v1.json
+```
+
+Or:
+
+```bash
+bunx shadcn@latest add izetmolla/datatable/datatable
+```
+
+Full guide: [Install with shadcn CLI](./shadcn-cli).
+
+## Monorepo / Admin Console
+
+Source of truth in Flowtrove:
+
+```
+backend/apps/admin-console/frontend/src/components/datatable
+```
+
+Published copy for the GitHub registry:
+
+```
+backend/pkg/datatable/ui/datatable
+```
+
+```ts
+import {
+  DataTable,
+  useBackendColumns,
+  useServerTableData,
+  setDatatableFetcher,
+  type BackendColumnsResponse,
+} from "@/components/datatable";
+```
+
+## Peer stack
+
+| Library | Role |
+|---------|------|
+| `@tanstack/react-table` | Table model |
+| `@tanstack/react-query` | Server list fetching |
+| `nuqs` | URL query state |
+| shadcn UI | `table`, `checkbox`, inputs, popovers, … |
+
+## Providers
+
+1. **React Query** `QueryClientProvider`  
+2. **nuqs** adapter for your router  
+
+Optional: `setDatatableFetcher` for authenticated async filter requests.

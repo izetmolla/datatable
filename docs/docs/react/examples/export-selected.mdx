@@ -1,0 +1,37 @@
+---
+title: Export selected
+description: Bulk export of selected rows via the action bar
+---
+
+# Use case: Export selected
+
+```tsx
+function ExportActionBar({ table }: { table: Table<User> }) {
+  const rows = table.getFilteredSelectedRowModel().rows.map((r) => r.original);
+
+  return (
+    <DataTableActionBar table={table}>
+      <DataTableActionBarSelection table={table} />
+      <DataTableActionBarAction
+        onClick={() => {
+          const csv = [
+            "id,email,name",
+            ...rows.map((r) => `${r.id},${r.email},${JSON.stringify(r.name)}`),
+          ].join("\n");
+          const blob = new Blob([csv], { type: "text/csv" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "users.csv";
+          a.click();
+          URL.revokeObjectURL(url);
+        }}
+      >
+        Export CSV
+      </DataTableActionBarAction>
+    </DataTableActionBar>
+  );
+}
+
+<DataTable enableRowSelection actionBar={(t) => <ExportActionBar table={t} />} />
+```

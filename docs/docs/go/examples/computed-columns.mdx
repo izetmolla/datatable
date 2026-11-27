@@ -1,0 +1,47 @@
+---
+title: Computed columns
+description: CONCAT, subqueries, FilterSQLColumn, and dependent FilterBy
+---
+
+# Example: Computed columns
+
+## CONCAT display
+
+```go
+{
+  ID: "name", AccessorKey: "name",
+  SQLColumn: "CONCAT(first_name, ' ', last_name)",
+  Header: "Name",
+  EnableSorting: true,
+  EnableColumnFilter: true,
+  Meta: &datatable.ColumnMeta{Variant: datatable.VariantText, Label: "Name"},
+}
+```
+
+Text filters apply to the expression (TRIM-aware empty checks).
+
+## Display name, filter by id
+
+```go
+{
+  ID: "faculty_name", AccessorKey: "faculty_name",
+  SQLColumn:       sqlLatestFacultyName,
+  FilterSQLColumn: sqlLatestFacultyID,
+  EnableColumnFilter: true,
+  Meta: &datatable.ColumnMeta{
+    Variant:  datatable.VariantSelect,
+    Options:  facultyOptions,
+    FilterBy: "study_level",
+  },
+}
+```
+
+### Dependent options in columns handler
+
+```go
+studyLevel := fiberv3query.GetFilterValue(c, "study_level")
+opts := loadFaculties(studyLevel)
+// set Meta.Options on faculty column before GetColumns
+```
+
+Frontend `useBackendColumns` refetches `/columns` when the parent filter changes.

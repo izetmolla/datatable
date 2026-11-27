@@ -1,0 +1,36 @@
+---
+title: Filtering (simple)
+description: Toolbar filters by variant and URL column keys
+---
+
+# Simple filtering
+
+Enable with `enableToolbar`. Each filterable column with a valid `meta.variant` gets a control.
+
+## Controls by variant
+
+| Variant | Control |
+|---------|---------|
+| `text` | Debounced input (300ms) |
+| `number` | Number input |
+| `select` / `multiSelect` | Faceted filter |
+| `date` / `dateRange` | Date filter |
+| `range` | Range filter |
+| `boolean` | Toggle / select |
+
+Changing a filter resets to **page 1**.
+
+## URL shape
+
+- Single value: `?email=foo`  
+- Multi: `?status=a,b` (comma-separated)  
+
+When fetching, these become `columnFilters` JSON via `serializeServerTableParams`.
+
+## Async options
+
+If `meta.asyncOptions` is set, faceted filters load remote options (search + pagination). See the [async options Go example](../go/examples/async-options).
+
+## Advanced-only columns
+
+`enableOnlyAdvancedFilters` / `meta.hidden` hide the control from the simple toolbar while still allowing advanced filter rules.

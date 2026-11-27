@@ -1,0 +1,75 @@
+---
+title: Quick start
+description: Minimal server DataTable with useBackendColumns
+---
+
+# React quick start
+
+## 1. API helpers
+
+```ts
+export async function getFooList(params: unknown) {
+  return ApiService.fetchData<ResponseWithPagination<Foo>>({
+    url: "/foo/list/data",
+    method: "get",
+    params, // already serialized for Go ExtractQuery
+  });
+}
+
+export async function getFooColumns() {
+  return ApiService.fetchData<BackendColumnsResponse>({
+    url: "/foo/list/columns",
+    method: "get",
+  });
+}
+```
+
+## 2. Page
+
+```tsx
+const KEY = "fooPage";
+
+export function FooListPage() {
+  const { columns, isLoading, error, columnVisibility } = useBackendColumns<Foo>({
+    fetchColumns: () => getFooColumns(),
+    queryKey: [KEY, "columns"],
+  });
+
+  if (isLoading || error) {
+    return <ContentLoader isLoading={isLoading} error={error} />;
+  }
+
+  return (
+    <DataTable<Foo>
+      columns={columns}
+      source={{
+        type: "server",
+        options: {
+          fetch: (params) => getFooList(params),
+          queryKey: (params) => [KEY, "list", params],
+          initialPerPage: 10,
+          initialSorting: [{ id: "created_at", desc: true }],
+        },
+      }}
+      initialState={{
+        sorting: [{ id: "created_at", desc: true }],
+        columnVisibility,
+      }}
+      getRowId={(r) => r.id}
+      enableToolbar
+      enableAdvancedFilter
+      enablePagination
+    />
+  );
+}
+```
+
+:::tip
+`fetch` is typed as receiving `ServerTableState`, but at runtime it receives **serialized** `Record<string, string>` params. Pass them straight to axios.
+:::
+
+## Next
+
+- [DataTable props](./data-table)  
+- [Columns](./columns)  
+- [Server mode](./server-mode)  

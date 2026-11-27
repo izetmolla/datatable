@@ -1,0 +1,52 @@
+---
+title: Installation
+description: Install github.com/izetmolla/datatable and PostgreSQL prerequisites
+---
+
+# Installation
+
+## Module
+
+```bash
+go get github.com/izetmolla/datatable
+```
+
+Import paths:
+
+```go
+import (
+  "github.com/izetmolla/datatable"
+  "github.com/izetmolla/datatable/postgresql"
+  "github.com/izetmolla/datatable/adapters/fiberv3query"
+)
+```
+
+## Local replace (monorepo)
+
+```go
+// go.mod
+replace github.com/izetmolla/datatable => ../../pkg/datatable
+```
+
+## Dependencies
+
+- **GORM** — used by `postgresql.Find` / `FindRaw`
+- **Fiber v3** — only required if you use `adapters/fiberv3query`
+- **PostgreSQL** — primary target (`unaccent`, JSONB helpers)
+
+## Database extension
+
+Text filters rely on accent-insensitive matching:
+
+```sql
+CREATE EXTENSION IF NOT EXISTS unaccent;
+```
+
+Without it, ILIKE paths may error at query time. Surface a clear setup hint in your list handler when detecting missing-extension errors.
+
+## Verify
+
+```bash
+cd backend/pkg/datatable
+go test ./... -count=1
+```

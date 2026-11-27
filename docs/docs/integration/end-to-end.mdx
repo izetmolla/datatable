@@ -1,0 +1,136 @@
+---
+title: End-to-end guide
+description: Build a production Users list from Go columns to React DataTable
+---
+
+# End-to-end guide
+
+Reference implementation: Admin Console **Users** list.
+
+| Side | Path |
+|------|------|
+| Go columns | `routes/internal/users/list/columns.go` |
+| Go list | `routes/internal/users/list/list.go` |
+| React page | `pages/users/pages/list/index.tsx` |
+| React API | `pages/users/pages/list/api/index.ts` |
+
+## Backend checklist
+
+```
+- [ ] usersColumns() []datatable.Column
+- [ ] GET /users/list/columns → GetColumns
+- [ ] GET /users/list/data → Extract + FindRaw + FormatContent
+- [ ] Optional GET /users/list/filter-options/:column for async selects
+- [ ] Ensure unaccent extension exists
+```
+
+### List handler pattern
+
+```go
+func (c *controller) GetUsersListData(ctx fiber.Ctx) error {
+  columns := c.usersColumns()
+  q, err := fiberv3query.Extract(ctx, columns)
+  if err != nil {
+    return ctx.Status(400).JSON(fiber.Map{"error": err.Error()})
+  }
+
+  users, pagination, err := postgresql.FindRaw[map[string]any](
+    db, q, columns, models.User{}.TableName(),
+  ).Run()
+  if err != nil {
+    return ctx.Status(500).JSON(fiber.Map{"error": err.Error()})
+  }
+
+  datatable.FormatContent(&users, columns)
+  return ctx.JSON(fiber.Map{
+    "data":       users,
+    "pagination": datatable.RenderPagination(pagination),
+  })
+}
+```
+
+## Frontend checklist
+
+```
+- [ ] getUsersColumns / getUsersList(params)
+- [ ] useBackendColumns + overrideColumns for rich cells
+- [ ] DataTable source.type "server"
+- [ ] initialState: sorting, columnVisibility, pinning
+- [ ] enableToolbar, enableAdvancedFilter, enablePagination
+- [ ] Optional: row selection, actionBar, onCellEdit
+```
+
+### Page pattern
+
+```tsx
+const { columns, isLoading, error, columnVisibility, refetch } =
+  useBackendColumns<User>({
+    fetchColumns: () => getUsersColumns(),
+    queryKey: [USERS_KEY, "columns"],
+    overrideColumns: getColumnOverrides(),
+  });
+
+<DataTable<User>
+  tableId="users"
+  tableName="Users"
+  columns={columns}
+  source={{
+    type: "server",
+    options: {
+      fetch: (params) => getUsersList(params),
+      queryKey: (params) => [USERS_KEY, "list", params],
+      initialPerPage: 10,
+      initialSorting: [{ id: "created_at", desc: true }],
+    },
+  }}
+  initialState={{
+    sorting: [{ id: "created_at", desc: true }],
+    columnPinning: { left: ["select"] },
+    columnVisibility,
+  }}
+  getRowId={(row) => row.id}
+  enableToolbar
+  enableAdvancedFilter
+  enablePagination
+  enableRowSelection
+  showTotalRows
+  stickyHeader
+  onCellEdit={onCellEdit}
+  actionBar={(table) => <UsersTableActionBar table={table} />}
+/>
+```
+
+## Request / response shapes
+
+**Columns**
+
+```json
+{
+  "columns": [{ "id": "email", "accessorKey": "email", "meta": { "variant": "text" } }],
+  "columnVisibility": { "id": false, "email": true }
+}
+```
+
+**List**
+
+```json
+{
+  "data": [{ "id": "...", "email": "a@b.com" }],
+  "pagination": {
+    "page": 1,
+    "limit": 10,
+    "total": 42,
+    "total_pages": 5,
+    "pageCount": 5
+  }
+}
+```
+
+## After mutations
+
+```ts
+void queryClient.invalidateQueries({ queryKey: [USERS_KEY, "list"] });
+void queryClient.invalidateQueries({ queryKey: [USERS_KEY, "columns"] });
+```
+
+See also: [Users list example](../react/examples/users-list) · [Query contract](./query-contract)

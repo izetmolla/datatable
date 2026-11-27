@@ -1,6 +1,6 @@
 module github.com/izetmolla/datatable
 
-go 1.26.4
+go 1.27.4
 
 require (
 	github.com/gofiber/fiber/v3 v3.4.0

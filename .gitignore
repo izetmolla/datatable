@@ -1,0 +1,4 @@
+# Local docs toolchain
+docs/node_modules/
+docs/.docusaurus/
+docs/build/

@@ -1,0 +1,77 @@
+---
+title: Columns
+description: Backend-driven columns, overrides, and manual ColumnDef
+---
+
+# Columns
+
+## Backend-driven (recommended)
+
+```tsx
+const { columns, columnVisibility, isLoading, error, refetch } =
+  useBackendColumns<User>({
+    fetchColumns: (filters) => getUsersColumns(filters),
+    queryKey: ["users", "columns"],
+    prependColumns: [selectHelpers],
+    appendColumns: getActionsColumn(setRowAction),
+    overrideColumns: getColumnOverrides(),
+  });
+```
+
+### Pipeline
+
+```
+GET /columns → convertBackendColumns → merge overrides → ColumnDef[]
+```
+
+`convertBackendColumns` maps:
+
+- `header` → `DataTableColumnHeader`  
+- `meta.variant` → default cell + filter control  
+- `enableSorting` / `enableColumnFilter` / visibility  
+
+### Overrides
+
+Keep filter/sort metadata from the backend; replace `cell` for rich UI:
+
+```tsx
+export function getColumnOverrides(): Array<{ id: string } & Partial<ColumnDef<User>>> {
+  return [
+    {
+      id: "name",
+      cell: ({ row }) => (
+        <div className="flex items-center gap-2">
+          <Avatar ... />
+          <span>{row.original.name}</span>
+        </div>
+      ),
+    },
+  ];
+}
+```
+
+### Dependent options (`filterBy`)
+
+When a column has `meta.filterBy: "country"`, changing the country filter refetches `/columns` with that filter value as a query param so the backend can recompute `options`.
+
+## Manual columns
+
+```tsx
+const columns: ColumnDef<Product>[] = [
+  {
+    id: "sku",
+    accessorKey: "sku",
+    header: ({ column }) => <DataTableColumnHeader column={column} title="SKU" />,
+    enableColumnFilter: true,
+    meta: { variant: "text", label: "SKU" },
+  },
+];
+```
+
+Pass them directly to `<DataTable columns={columns} />` (client or server).
+
+## ColumnMeta (TypeScript)
+
+Augments TanStack `ColumnMeta`:
+
+`label`, `placeholder`, `variant`, `options`, `asyncOptions`, `range`, `unit`, `icon`, `enableOnlyAdvancedFilters`, `hidden`, `disabled`, `filterBy`, `className`, `editable`

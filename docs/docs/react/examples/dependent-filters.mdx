@@ -1,0 +1,36 @@
+---
+title: Dependent filters
+description: Child select options that refetch when a parent filter changes
+---
+
+# Use case: Dependent filters
+
+## Backend
+
+```go
+{
+  ID: "faculty_id", AccessorKey: "faculty_id",
+  EnableColumnFilter: true,
+  Meta: &datatable.ColumnMeta{
+    Variant:  datatable.VariantSelect,
+    Label:    "Faculty",
+    FilterBy: "study_level", // parent column id
+    Options:  facultiesFor(fiberv3query.GetFilterValue(c, "study_level")),
+  },
+}
+```
+
+Rebuild options inside the **columns** handler when `study_level` is present.
+
+## Frontend
+
+`useBackendColumns` watches URL filters for `filterBy` parents and refetches `/columns` with those values as query params.
+
+```tsx
+useBackendColumns({
+  fetchColumns: (filters) => getColumns(filters), // pass-through query params
+  queryKey: [KEY, "columns"],
+});
+```
+
+No special DataTable props — dependency is declared in column meta from the API.

@@ -20,6 +20,7 @@ Backend helpers for **Flowtrove / TanStack Table** server-side datatables. Pair 
 | [skills/implement-datatable/SKILL.md](skills/implement-datatable/SKILL.md) | **Start here** — columns + list checklist |
 | [skills/implement-datatable/reference.md](skills/implement-datatable/reference.md) | Query params, operators, column fields |
 | [skills/implement-datatable/examples.md](skills/implement-datatable/examples.md) | Handler patterns |
+| [reviews/package-purpose-and-go127.md](reviews/package-purpose-and-go127.md) | Package purpose review, gaps, Go 1.27.4 migration notes |
 
 ## When implementing a new table in an app
 

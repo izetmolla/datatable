@@ -1,10 +1,11 @@
 package datatable
 
 import (
-	"encoding/json"
 	"net/url"
 	"strconv"
 	"strings"
+
+	jsonv2 "encoding/json/v2"
 )
 
 // TableQuery represents the server-side interpretation of the
@@ -88,16 +89,7 @@ func ExtractQuery(rawURL string, columns []Column) (TableQuery, error) {
 
 	// Build a lookup of valid column keys (id + accessorKey) so that
 	// only declared columns can be used for sorting / filtering.
-	validColumns := make(map[string]struct{})
-	for _, col := range columns {
-		if col.ID != "" {
-			validColumns[col.ID] = struct{}{}
-		}
-		if col.AccessorKey != "" {
-			validColumns[col.AccessorKey] = struct{}{}
-		}
-
-	}
+	validColumns := Columns(columns).ValidKeys()
 
 	if rawURL == "" {
 		return result, nil
@@ -119,7 +111,7 @@ func ExtractQuery(rawURL string, columns []Column) (TableQuery, error) {
 			PageIndex int `json:"pageIndex"`
 			PageSize  int `json:"pageSize"`
 		}
-		if err := json.Unmarshal([]byte(raw), &p); err == nil {
+		if err := jsonv2.Unmarshal([]byte(raw), &p); err == nil {
 			if p.PageIndex >= 0 {
 				// Convert 0-based pageIndex (frontend) to 1-based Page (backend).
 				result.Page = p.PageIndex + 1
@@ -163,7 +155,7 @@ func ExtractQuery(rawURL string, columns []Column) (TableQuery, error) {
 			return
 		}
 		var sorts []Sort
-		if err := json.Unmarshal([]byte(raw), &sorts); err != nil {
+		if err := jsonv2.Unmarshal([]byte(raw), &sorts); err != nil {
 			return
 		}
 		for _, s := range sorts {
@@ -255,20 +247,7 @@ func ExtractQuery(rawURL string, columns []Column) (TableQuery, error) {
 		// Materialise sorted Sort slice in index order, skipping
 		// entries without a valid column ID.
 		if len(sortMap) > 0 {
-			indices := make([]int, 0, len(sortMap))
-			for idx := range sortMap {
-				indices = append(indices, idx)
-			}
-			// simple insertion sort to avoid importing sort package just for this
-			for i := 1; i < len(indices); i++ {
-				j := i
-				for j > 0 && indices[j-1] > indices[j] {
-					indices[j-1], indices[j] = indices[j], indices[j-1]
-					j--
-				}
-			}
-
-			for _, idx := range indices {
+			for _, idx := range sortedInts(sortMap) {
 				s := sortMap[idx]
 				if s != nil && s.ID != "" {
 					result.Sorts = append(result.Sorts, *s)
@@ -386,20 +365,7 @@ func ExtractQuery(rawURL string, columns []Column) (TableQuery, error) {
 			}
 
 			if len(filterMap) > 0 {
-				indices := make([]int, 0, len(filterMap))
-				for idx := range filterMap {
-					indices = append(indices, idx)
-				}
-				// insertion sort
-				for i := 1; i < len(indices); i++ {
-					j := i
-					for j > 0 && indices[j-1] > indices[j] {
-						indices[j-1], indices[j] = indices[j], indices[j-1]
-						j--
-					}
-				}
-
-				for _, idx := range indices {
+				for _, idx := range sortedInts(filterMap) {
 					f := filterMap[idx]
 					if f == nil || f.ID == "" {
 						continue
@@ -465,20 +431,7 @@ func ExtractQuery(rawURL string, columns []Column) (TableQuery, error) {
 			}
 
 			if len(filterMap) > 0 {
-				indices := make([]int, 0, len(filterMap))
-				for idx := range filterMap {
-					indices = append(indices, idx)
-				}
-				// insertion sort
-				for i := 1; i < len(indices); i++ {
-					j := i
-					for j > 0 && indices[j-1] > indices[j] {
-						indices[j-1], indices[j] = indices[j], indices[j-1]
-						j--
-					}
-				}
-
-				for _, idx := range indices {
+				for _, idx := range sortedInts(filterMap) {
 					f := filterMap[idx]
 					if f == nil || f.ID == "" || len(f.Values) == 0 {
 						continue

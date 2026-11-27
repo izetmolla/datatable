@@ -1,0 +1,116 @@
+---
+sidebar_position: 4
+title: Use cases
+description: Common product scenarios for Go + React datatable
+---
+
+# Use cases
+
+Pick a pattern that matches your product surface, then jump to the matching example.
+
+## Admin list pages (default)
+
+**Need:** Paginated resource lists with URL-shareable filters.
+
+| Layer | Approach |
+|-------|----------|
+| Go | `fiberv3query.Extract` + `postgresql.Find` / `FindRaw` |
+| React | `useBackendColumns` + `source.type: "server"` |
+
+→ [End-to-end](./integration/end-to-end) · [Users list](./react/examples/users-list) · [GORM list](./go/examples/gorm-list)
+
+## Power-user advanced filters
+
+**Need:** Nested AND/OR groups, operators per column, join operator.
+
+Enable `enableAdvancedFilter`; backend already parses `filters` JSON groups.
+
+→ [Advanced filters](./react/advanced-filters) · [Nested filters (Go)](./go/examples/nested-filters)
+
+## Dependent select options
+
+**Need:** City options depend on country; faculty depends on study level.
+
+Set `Meta.FilterBy` on the child column; frontend refetches `/columns`.
+
+→ [Dependent filters](./react/examples/dependent-filters) · [Computed columns](./go/examples/computed-columns)
+
+## Remote searchable selects
+
+**Need:** Thousands of cities — load options via search API.
+
+Use `Meta.AsyncOptions` + filter-options endpoint.
+
+→ [Async options](./go/examples/async-options) · wire `setDatatableFetcher` for auth
+
+## JSON / roles columns
+
+**Need:** Filter users by role grants stored as JSONB.
+
+`IsJSON: true` + `multiSelect` + `FormatContent`.
+
+→ [JSON columns](./go/examples/json-columns)
+
+## Bulk actions
+
+**Need:** Export / delete / assign selected rows.
+
+`enableRowSelection` + `actionBar`.
+
+→ [Action bar](./react/examples/action-bar) · [Export selected](./react/examples/export-selected)
+
+## Inline editing
+
+**Need:** Double-click cell to edit email/roles without a form page.
+
+`Meta.Editable` + `onCellEdit`.
+
+→ [Cell editing](./react/cell-editing) · [Optimistic edit](./react/examples/optimistic-edit)
+
+## Dialog / embedded pickers
+
+**Need:** Table inside a modal without polluting the page URL.
+
+`disableParamPersistence` + `fillHeight` (+ client or server source).
+
+→ [Dialog table](./react/examples/dialog-table)
+
+## Small in-memory datasets
+
+**Need:** Tags, countries, enums — no list API.
+
+`source.type: "client"`.
+
+→ [Client table](./react/examples/client-table)
+
+## Computed SQL / joins
+
+**Need:** CONCAT names, latest related row, multi-table SELECT.
+
+`FindRaw` + `SQLColumn` / `AddJoin`.
+
+→ [Raw SQL](./go/examples/raw-sql) · [Computed columns](./go/examples/computed-columns)
+
+## Export / list-all
+
+**Need:** Download every matching row (respecting filters).
+
+`pagination[perPage]=-1` / `PageSizeAll`.
+
+→ [List all rows](./react/examples/list-all-rows) · [Page size all (Go)](./go/examples/page-size-all)
+
+## Stats + table
+
+**Need:** KPI cards above the grid that share filter context.
+
+Separate stats query + invalidate on mutations.
+
+→ [Stats and table](./react/examples/stats-and-table)
+
+## Proxy / external API
+
+**Need:** Forward parsed filters to another service.
+
+`ExtractQuery` then marshal `Filters` / `Sorts`.
+
+→ [Proxy API](./go/examples/proxy-api)

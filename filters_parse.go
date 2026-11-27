@@ -1,10 +1,12 @@
 package datatable
 
 import (
-	"encoding/json"
 	"fmt"
 	"strconv"
 	"strings"
+
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 )
 
 // flexibleFilter mirrors the frontend advanced-filter JSON shape where `value`
@@ -12,7 +14,7 @@ import (
 type flexibleFilter struct {
 	Type         string           `json:"type,omitempty"`
 	ID           string           `json:"id"`
-	Value        json.RawMessage  `json:"value,omitempty"`
+	Value        jsontext.Value   `json:"value,omitempty"`
 	Values       []string         `json:"values,omitempty"`
 	Variant      string           `json:"variant,omitempty"`
 	Operator     string           `json:"operator,omitempty"`
@@ -29,7 +31,7 @@ func parseFiltersJSON(raw string, validColumns map[string]struct{}) ([]Filter, e
 	}
 
 	var items []flexibleFilter
-	if err := json.Unmarshal([]byte(raw), &items); err != nil {
+	if err := jsonv2.Unmarshal([]byte(raw), &items); err != nil {
 		return nil, err
 	}
 
@@ -84,7 +86,7 @@ func parseFlexibleFilterItem(item flexibleFilter, validColumns map[string]struct
 	return f, true
 }
 
-func normalizeFilterValues(f *Filter, rawValue json.RawMessage, values []string) {
+func normalizeFilterValues(f *Filter, rawValue jsontext.Value, values []string) {
 	if len(values) > 0 {
 		f.Values = append([]string(nil), values...)
 		if f.Value == "" && len(f.Values) > 0 {
@@ -97,7 +99,7 @@ func normalizeFilterValues(f *Filter, rawValue json.RawMessage, values []string)
 	}
 
 	var s string
-	if err := json.Unmarshal(rawValue, &s); err == nil {
+	if err := jsonv2.Unmarshal(rawValue, &s); err == nil {
 		if s != "" {
 			f.Value = s
 		}
@@ -105,7 +107,7 @@ func normalizeFilterValues(f *Filter, rawValue json.RawMessage, values []string)
 	}
 
 	var arr []string
-	if err := json.Unmarshal(rawValue, &arr); err == nil && len(arr) > 0 {
+	if err := jsonv2.Unmarshal(rawValue, &arr); err == nil && len(arr) > 0 {
 		f.Values = arr
 		f.Value = arr[0]
 		return
@@ -113,7 +115,7 @@ func normalizeFilterValues(f *Filter, rawValue json.RawMessage, values []string)
 
 	// isBetween may send numeric timestamps as JSON numbers in an array.
 	var anyArr []any
-	if err := json.Unmarshal(rawValue, &anyArr); err == nil && len(anyArr) > 0 {
+	if err := jsonv2.Unmarshal(rawValue, &anyArr); err == nil && len(anyArr) > 0 {
 		f.Values = make([]string, 0, len(anyArr))
 		for _, v := range anyArr {
 			if str, ok := jsonScalarToString(v); ok && str != "" {
@@ -135,8 +137,10 @@ func jsonScalarToString(v any) (string, bool) {
 			return strconv.FormatInt(int64(t), 10), true
 		}
 		return strconv.FormatFloat(t, 'f', -1, 64), true
-	case json.Number:
-		return t.String(), true
+	case int64:
+		return strconv.FormatInt(t, 10), true
+	case jsontext.Value:
+		return strings.Trim(string(t), `"`), true
 	default:
 		return fmt.Sprint(t), true
 	}

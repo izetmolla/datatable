@@ -1,0 +1,68 @@
+---
+title: Query contract
+description: URL and serialized params shared by React and Go ExtractQuery
+---
+
+# Query contract
+
+The React serializer (`serializeServerTableParams`) and Go `ExtractQuery` must stay aligned. Changing either side without the other breaks filters/sorts silently or at parse time.
+
+## Serialized list request (server mode)
+
+| Param | Example | Meaning |
+|-------|---------|---------|
+| `pagination[page]` | `2` | 1-based page |
+| `pagination[perPage]` | `10` or `-1` | Page size (`-1` = all) |
+| `sorting` | `[{"id":"email","desc":true}]` | Multi-sort JSON |
+| `columnFilters` | `[{"id":"email","value":"@","variant":"text","operator":"iLike"}]` | Simple filters |
+| `filters` | Advanced tree JSON | Nested groups |
+| `filterFlag` | `advancedFilters` | Advanced mode marker |
+| `joinOperator` | `and` \| `or` | Top-level join |
+
+## Also accepted by Go
+
+| Param | Notes |
+|-------|-------|
+| `pagination` JSON | `{"pageIndex":0,"pageSize":10}` (0-based index) |
+| `page` / `pageSize` | Flat fallbacks |
+| `sorting[0][id]` / `[desc]` | Bracket sorting |
+| `columnFilters[i][…]` | Bracket simple filters |
+| `filters[i][…]` | Bracket advanced filters |
+| `search` / `q` | Parsed into `TableQuery.Search` (app must apply) |
+| `sortBy` / `sortDir` | Legacy single sort |
+
+## Precedence
+
+1. Advanced `filters` (JSON or bracket) wins over `columnFilters` when present.  
+2. Unknown column IDs are dropped.  
+3. Empty filters without unary operators are dropped.
+
+## Default operators (React → Go)
+
+When serializing simple column filters:
+
+| Variant | Default operator |
+|---------|------------------|
+| `text` | `iLike` |
+| `select` / `multiSelect` | `inArray` |
+| `dateRange` | `isBetween` |
+
+Go further normalizes text `eq` → accent-insensitive ILIKE.
+
+## Debug tip
+
+```ts
+import { serializeServerTableParams } from "@/components/datatable";
+
+console.log(serializeServerTableParams({
+  pagination: { page: 1, perPage: 10 },
+  sorting: [{ id: "created_at", desc: true }],
+  columnFilters: [{ id: "email", value: "@edu", variant: "text" }],
+}));
+```
+
+Compare with Go tests:
+
+```bash
+cd backend/pkg/datatable && go test ./... -count=1
+```

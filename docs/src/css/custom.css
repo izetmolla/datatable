@@ -1,0 +1,80 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Sora:wght@600;700&display=swap');
+
+:root {
+  --ifm-color-primary: #0ea5e9;
+  --ifm-color-primary-dark: #0284c7;
+  --ifm-color-primary-darker: #0369a1;
+  --ifm-color-primary-darkest: #075985;
+  --ifm-color-primary-light: #38bdf8;
+  --ifm-color-primary-lighter: #7dd3fc;
+  --ifm-color-primary-lightest: #bae6fd;
+  --ifm-code-font-size: 92%;
+  --ifm-font-family-base: 'IBM Plex Sans', system-ui, sans-serif;
+  --ifm-font-family-monospace: 'IBM Plex Mono', ui-monospace, monospace;
+  --ifm-heading-font-family: 'Sora', 'IBM Plex Sans', system-ui, sans-serif;
+  --ifm-navbar-background-color: rgba(248, 250, 252, 0.86);
+  --ifm-footer-background-color: #0b1220;
+  --docusaurus-highlighted-code-line-bg: rgba(14, 165, 233, 0.12);
+  --dt-surface: #f8fafc;
+  --dt-ink: #0f172a;
+  --dt-muted: #64748b;
+  --dt-accent: #22d3ee;
+  --dt-accent-2: #3b82f6;
+  --dt-border: rgba(15, 23, 42, 0.08);
+}
+
+[data-theme='dark'] {
+  --ifm-color-primary: #22d3ee;
+  --ifm-color-primary-dark: #06b6d4;
+  --ifm-color-primary-darker: #0891b2;
+  --ifm-color-primary-darkest: #0e7490;
+  --ifm-color-primary-light: #67e8f9;
+  --ifm-color-primary-lighter: #a5f3fc;
+  --ifm-color-primary-lightest: #cffafe;
+  --ifm-navbar-background-color: rgba(11, 18, 32, 0.9);
+  --docusaurus-highlighted-code-line-bg: rgba(34, 211, 238, 0.16);
+  --dt-surface: #0b1220;
+  --dt-ink: #e2e8f0;
+  --dt-muted: #94a3b8;
+  --dt-border: rgba(226, 232, 240, 0.1);
+}
+
+.navbar {
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--dt-border);
+  box-shadow: none;
+}
+
+.footer--dark {
+  background: linear-gradient(180deg, #0b1220 0%, #102433 100%);
+}
+
+.hero--dt {
+  background:
+    radial-gradient(ellipse 80% 60% at 20% 30%, rgba(34, 211, 238, 0.22), transparent 55%),
+    radial-gradient(ellipse 70% 50% at 85% 20%, rgba(59, 130, 246, 0.18), transparent 50%),
+    linear-gradient(160deg, #0b1220 0%, #0f1a2c 55%, #102433 100%);
+  color: #e2e8f0;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero--dt::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.65), transparent 90%);
+  pointer-events: none;
+}
+
+.markdown h1:first-child {
+  letter-spacing: -0.02em;
+}
+
+.theme-doc-markdown code {
+  border-radius: 4px;
+}

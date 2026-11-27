@@ -1,0 +1,72 @@
+---
+sidebar_position: 3
+title: Architecture
+description: How URL state, Go parsing, SQL, and React DataTable fit together
+---
+
+# Architecture
+
+## High-level flow
+
+```mermaid
+flowchart LR
+  UI[React DataTable] -->|nuqs URL state| SER[serializeServerTableParams]
+  SER -->|GET list| EXT[fiberv3query.Extract]
+  EXT --> TQ[TableQuery]
+  TQ --> SQL[postgresql.Find / FindRaw]
+  SQL --> JSON["{ data, pagination }"]
+  JSON --> UI
+  COL[GET /columns] --> UBC[useBackendColumns]
+  UBC --> UI
+```
+
+## Single source of truth: columns
+
+```go
+columns := usersColumns() // same slice for everything
+fiberv3query.Extract(c, columns)
+postgresql.FindRaw[...](db, q, columns, table)
+datatable.GetColumns(columns) // frontend schema
+```
+
+Mismatched IDs between Go and React cause sorts/filters to be **silently dropped**.
+
+## Parse vs execute
+
+| Stage | Responsibility |
+|-------|----------------|
+| `ExtractQuery` / `fiberv3query.Extract` | URL → typed `TableQuery` (whitelist column IDs) |
+| `ConditionsFromFilters` | Filters → parameterized WHERE |
+| `OrderByClause` / sort maps | Sorts → ORDER BY |
+| `Find` / `FindRaw` | Count + page + execute |
+| `FormatContent` | Parse `IsJSON` string fields for the response |
+
+You can skip the adapters and run SQL yourself with `ConditionsFromFilters` + `OrderByClause`.
+
+## Frontend modes
+
+| Mode | When | Behavior |
+|------|------|----------|
+| **Server** | Production lists | Manual pagination/sort/filter; React Query fetches on every state change |
+| **Client** | Small / local data | TanStack row models in the browser |
+| **URL persistence** | Default | `page`, `perPage`, `sort`, filters in the address bar |
+| **Local persistence** | Dialogs | `disableParamPersistence` — in-memory state |
+
+## Simple vs advanced filters
+
+| | Simple | Advanced |
+|--|--------|----------|
+| UI | Per-column toolbar controls | Filter list + join operator + groups |
+| URL | Column id keys (or `columnFilters` when serialized) | `filters` JSON + `filterFlag=advancedFilters` |
+| Backend | `columnFilters` → `TableQuery.Filters` | `filters` replaces simple filters |
+
+## Packages map
+
+| Path | Role |
+|------|------|
+| `datatable/*.go` | Types, parse, operators, SQL fragments |
+| `datatable/postgresql` | GORM `Find`, raw builder |
+| `datatable/adapters/fiberv3query` | Fiber extract helpers |
+| `frontend/.../datatable` | `<DataTable />`, hooks, serializers |
+
+Continue with the [query contract](./integration/query-contract) or dive into [Go](./go/installation) / [React](./react/installation).

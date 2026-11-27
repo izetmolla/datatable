@@ -1,0 +1,70 @@
+---
+title: Users list
+description: Full Admin Console Users DataTable example
+---
+
+# Example: Users list
+
+Production pattern used in Admin Console.
+
+## API
+
+```ts
+export async function getUsersList(params: unknown) {
+  return ApiService.fetchData<ResponseWithPagination<User>>({
+    url: "/users/list/data",
+    method: "get",
+    params,
+  });
+}
+
+export async function getUsersColumns() {
+  return ApiService.fetchData<BackendColumnsResponse>({
+    url: "/users/list/columns",
+    method: "get",
+  });
+}
+```
+
+## Page
+
+```tsx
+const { columns, isLoading, error, columnVisibility } = useBackendColumns<User>({
+  fetchColumns: () => getUsersColumns(),
+  queryKey: [USERS_KEY, "columns"],
+  overrideColumns: getColumnOverrides(),
+});
+
+<DataTable<User>
+  tableId="users"
+  tableName="Users"
+  columns={columns}
+  source={{
+    type: "server",
+    options: {
+      fetch: (params) => getUsersList(params),
+      queryKey: (params) => [USERS_KEY, "list", params],
+      initialPerPage: 10,
+      initialSorting: [{ id: "created_at", desc: true }],
+    },
+  }}
+  initialState={{
+    sorting: [{ id: "created_at", desc: true }],
+    columnPinning: { left: ["select"] },
+    columnVisibility,
+  }}
+  getRowId={(row) => row.id}
+  enableToolbar
+  enableAdvancedFilter
+  enablePagination
+  enableRowSelection
+  showTotalRows
+  stickyHeader
+  onCellEdit={onCellEdit}
+  actionBar={(table) => <UsersTableActionBar table={table} />}
+/>
+```
+
+## Backend pairing
+
+Go columns include text fields, JSON roles, selects, async city options, date ranges, and `EnableOnlyAdvancedFilters` for secondary fields. See [End-to-end](../../integration/end-to-end).

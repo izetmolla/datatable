@@ -6,7 +6,11 @@ import (
 )
 
 // PostgreSQLFoldExpr returns SQL that lowercases and removes accents using the
-// unaccent extension (CREATE EXTENSION unaccent).
+// unaccent extension. Callers must ensure the extension exists, e.g.:
+//
+//	CREATE EXTENSION IF NOT EXISTS unaccent
+//
+// Flowtrove apps do this via database.EnsurePostgresExtensions / AutoMigrate.
 func PostgreSQLFoldExpr(expr string) string {
 	if expr == "" {
 		return "''"

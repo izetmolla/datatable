@@ -1,9 +1,10 @@
 package fiberv3query
 
 import (
-	"encoding/json"
 	"strconv"
 	"strings"
+
+	jsonv2 "encoding/json/v2"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/izetmolla/datatable"
@@ -105,7 +106,7 @@ func extractFromFiltersJSON(raw string, column string) ([]string, bool) {
 		return nil, false
 	}
 	var filters []datatable.Filter
-	if err := json.Unmarshal([]byte(raw), &filters); err != nil {
+	if err := jsonv2.Unmarshal([]byte(raw), &filters); err != nil {
 		return nil, false
 	}
 	return extractFromFilterEntries(filters, column)

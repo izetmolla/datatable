@@ -1,0 +1,78 @@
+---
+title: Query parsing
+description: ExtractQuery and TableQuery from URL parameters
+---
+
+# Query parsing
+
+## ExtractQuery
+
+```go
+q, err := datatable.ExtractQuery(rawURL, columns)
+```
+
+`rawURL` may be a full URL or path + query (`/users/list/data?pagination[page]=1&...`).
+
+Fiber:
+
+```go
+q, err := fiberv3query.Extract(c, columns)
+```
+
+## TableQuery
+
+```go
+type TableQuery struct {
+  Page         int
+  PageSize     int
+  Sorts        []Sort
+  Search       string
+  Filters      []Filter
+  JoinOperator string
+}
+```
+
+### Helpers
+
+```go
+page := q.NormalizedPage()
+size, listAll := q.NormalizedPageSize() // default 10; PageSizeAll (-1) → list all
+offset := q.Offset()
+pagination := q.BuildPagination(total)
+```
+
+## Pagination sources
+
+1. JSON `pagination={"pageIndex":0,"pageSize":10}`  
+2. Brackets `pagination[page]`, `pagination[perPage]`  
+3. Flat `page`, `pageSize`
+
+## Sorting sources
+
+1. JSON `sorting=[{"id":"name","desc":true}]`  
+2. Brackets `sorting[0][id]`, `sorting[0][desc]`  
+3. Legacy `sortBy` / `sortDir`
+
+Only IDs present in `Columns.ValidKeys()` are kept.
+
+## Filter sources
+
+| Mode | Params |
+|------|--------|
+| Simple | `columnFilters` JSON or brackets |
+| Advanced | `filters` JSON/brackets + optional `joinOperator` / `filterFlag` |
+
+Advanced **replaces** simple when both are present.
+
+## Search
+
+`search` or `q` → `TableQuery.Search`. Adapters do **not** apply it automatically — OR across columns in your handler if needed.
+
+## Testing
+
+```go
+q, err := datatable.ExtractQuery(
+  `/api/users?page=2&pageSize=25&sorting=`+url.QueryEscape(`[{"id":"email","desc":true}]`),
+  columns,
+)
+```

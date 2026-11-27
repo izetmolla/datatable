@@ -1,0 +1,48 @@
+---
+title: Stats + table
+description: KPI cards above a server table sharing the same filters
+---
+
+# Use case: Stats + table
+
+```tsx
+function UsersPage() {
+  // Optional: read the same URL state the table uses, or refetch stats
+  // whenever the list query key changes.
+  const { data: stats } = useQuery({
+    queryKey: [USERS_KEY, "stats"],
+    queryFn: getUserStats,
+  });
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Stat label="Total" value={stats?.total} />
+        <Stat label="Verified" value={stats?.verified} />
+        <Stat label="Admins" value={stats?.admins} />
+      </div>
+
+      <DataTable
+        columns={columns}
+        source={{
+          type: "server",
+          options: {
+            fetch: (params) => getUsersList(params),
+            queryKey: (params) => [USERS_KEY, "list", params],
+          },
+        }}
+        enableToolbar
+        enableAdvancedFilter
+        enablePagination
+      />
+    </div>
+  );
+}
+```
+
+After mutations:
+
+```ts
+void queryClient.invalidateQueries({ queryKey: [USERS_KEY, "list"] });
+void queryClient.invalidateQueries({ queryKey: [USERS_KEY, "stats"] });
+```

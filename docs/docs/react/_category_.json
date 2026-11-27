@@ -1,0 +1,8 @@
+{
+  "label": "React frontend",
+  "position": 5,
+  "link": {
+    "type": "generated-index",
+    "description": "DataTable component, hooks, server/client modes, and UI examples."
+  }
+}

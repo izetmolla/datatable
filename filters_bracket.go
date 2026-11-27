@@ -137,18 +137,7 @@ func parseBracketAdvancedFilters(q url.Values, validColumns map[string]struct{})
 		return nil
 	}
 
-	indices := make([]int, 0, len(slots))
-	for idx := range slots {
-		indices = append(indices, idx)
-	}
-	for i := 1; i < len(indices); i++ {
-		j := i
-		for j > 0 && indices[j-1] > indices[j] {
-			indices[j-1], indices[j] = indices[j], indices[j-1]
-			j--
-		}
-	}
-
+	indices := sortedInts(slots)
 	out := make([]Filter, 0, len(indices))
 	for _, idx := range indices {
 		slot := slots[idx]
@@ -203,18 +192,7 @@ func assignBracketFilterField(entry *Filter, field, value string) {
 }
 
 func collectBracketNestedFilters(nested map[int]*Filter, validColumns map[string]struct{}) []Filter {
-	indices := make([]int, 0, len(nested))
-	for idx := range nested {
-		indices = append(indices, idx)
-	}
-	for i := 1; i < len(indices); i++ {
-		j := i
-		for j > 0 && indices[j-1] > indices[j] {
-			indices[j-1], indices[j] = indices[j], indices[j-1]
-			j--
-		}
-	}
-
+	indices := sortedInts(nested)
 	out := make([]Filter, 0, len(indices))
 	for _, idx := range indices {
 		f := nested[idx]

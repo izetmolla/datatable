@@ -1,0 +1,53 @@
+---
+title: Advanced filters
+description: Filter list, join operators, and nested groups
+---
+
+# Advanced filters
+
+## Enable
+
+```tsx
+<DataTable enableToolbar enableAdvancedFilter ... />
+```
+
+Advanced UI activates when:
+
+1. The user toggles advanced mode in the toolbar, **or**  
+2. The URL already contains advanced `filters`
+
+Internally: `effectiveAdvancedFilter = enableAdvancedFilter && filterFlag`.
+
+## UI
+
+- `DataTableAdvancedToolbar`  
+- `DataTableFilterList` — sortable rules, operators per variant, nested groups  
+- Global `joinOperator` (`and` / `or`)
+
+## Serialized params
+
+```
+filters=<json>
+filterFlag=advancedFilters
+joinOperator=and
+```
+
+Simple per-column URL parsers are disabled while advanced mode is active.
+
+## Nested group example
+
+```json
+[
+  {"id":"name","variant":"text","operator":"iLike","value":"ada"},
+  {
+    "type":"group",
+    "joinOperator":"or",
+    "filters":[
+      {"id":"country","operator":"eq","value":"AL"},
+      {"id":"country","operator":"eq","value":"US"}
+    ]
+  }
+]
+```
+
+Must match Go `ExtractQuery` group parsing — covered by `filter-groups-contract` tests.

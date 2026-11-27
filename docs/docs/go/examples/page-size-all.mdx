@@ -1,0 +1,19 @@
+---
+title: Page size all
+description: Return every matching row with PageSizeAll (-1)
+---
+
+# Use case: Page size all
+
+```go
+// Client sends pagination[perPage]=-1
+q, _ := fiberv3query.Extract(c, columns)
+
+size, listAll := q.NormalizedPageSize()
+// listAll == true when PageSize == datatable.PageSizeAll (-1)
+
+rows, pagination, err := postgresql.Find[Item](db.Model(&Item{}), q, columns)
+// Find skips LIMIT/OFFSET when list-all
+```
+
+Response pagination uses `limit = total` and `total_pages = 1`.

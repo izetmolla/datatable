@@ -1,0 +1,50 @@
+---
+title: Pagination
+description: Page, page size, list-all sentinel, and response metadata
+---
+
+# Pagination
+
+## Defaults
+
+| Field | Default |
+|-------|---------|
+| Page | `1` |
+| PageSize | `10` |
+| List all | `PageSizeAll` = `-1` |
+
+## Normalization
+
+```go
+page := q.NormalizedPage()
+size, listAll := q.NormalizedPageSize()
+offset := q.Offset() // 0 when list-all
+meta := q.BuildPagination(totalRows)
+```
+
+When `listAll`:
+
+- No `LIMIT` / `OFFSET`  
+- Response `limit` becomes `total`, `total_pages` / `pageCount` = `1`
+
+## Response shape
+
+```go
+datatable.RenderPagination(pagination)
+```
+
+```json
+{
+  "page": 1,
+  "limit": 10,
+  "total": 100,
+  "total_pages": 10,
+  "pageCount": 10
+}
+```
+
+`pageCount` mirrors `total_pages` for TanStack Table.
+
+## Frontend pairing
+
+React sends `pagination[page]` and `pagination[perPage]`. Large page-size presets and “all rows” use `-1`.

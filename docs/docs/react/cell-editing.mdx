@@ -1,0 +1,38 @@
+---
+title: Cell editing
+description: Inline editable cells via meta.editable and onCellEdit
+---
+
+# Cell editing
+
+## Enable on columns (backend)
+
+```go
+Meta: &datatable.ColumnMeta{
+  Variant:  datatable.VariantText,
+  Editable: true, // or {"type":"select","options":[...]} / {"type":"checkbox"}
+}
+```
+
+## Handle commits (frontend)
+
+```tsx
+<DataTable
+  tableId="users"
+  tableName="Users"
+  onCellEdit={(event) => {
+    // event: { tableId, tableName, row, columnId, value, previousValue, ... }
+    void saveCell(event);
+  }}
+/>
+```
+
+Double-click an editable cell → editor inferred from variant / config → commit calls `onCellEdit`.
+
+## Optimistic updates
+
+```ts
+queryClient.setQueriesData({ queryKey: [KEY, "list"] }, (old) => /* patch row */);
+```
+
+Then persist and invalidate on failure.

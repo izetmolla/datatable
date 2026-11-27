@@ -1,0 +1,78 @@
+---
+title: Install with shadcn CLI
+description: Add the DataTable React block from GitHub via raw URL or owner/repo address
+---
+
+# Install with shadcn CLI
+
+The React DataTable ships as a [shadcn registry](https://ui.shadcn.com/docs/registry/getting-started) block from [`github.com/izetmolla/datatable`](https://github.com/izetmolla/datatable).
+
+## Prerequisites
+
+- A React project with [shadcn/ui](https://ui.shadcn.com) initialized (`components.json`)
+- React Query + nuqs providers (see [React installation](./installation))
+
+## Option A — Raw URL (v1)
+
+Install the versioned item JSON directly:
+
+```bash
+bunx shadcn@latest add https://raw.githubusercontent.com/izetmolla/datatable/main/registry/v1.json
+```
+
+npm:
+
+```bash
+npx shadcn@latest add https://raw.githubusercontent.com/izetmolla/datatable/main/registry/v1.json
+```
+
+This writes files under your configured `components` alias (typically `src/components/datatable`).
+
+## Option B — GitHub registry address
+
+```bash
+bunx shadcn@latest add izetmolla/datatable/datatable
+```
+
+Pin a branch/tag/commit:
+
+```bash
+bunx shadcn@latest add izetmolla/datatable/datatable#main
+bunx shadcn@latest add izetmolla/datatable/datatable#v1.0.0
+```
+
+## Inspect before installing
+
+```bash
+bunx shadcn@latest view https://raw.githubusercontent.com/izetmolla/datatable/main/registry/v1.json
+bunx shadcn@latest add https://raw.githubusercontent.com/izetmolla/datatable/main/registry/v1.json --dry-run
+```
+
+List the GitHub catalog:
+
+```bash
+bunx shadcn@latest list izetmolla/datatable
+bunx shadcn@latest search izetmolla/datatable --query table
+```
+
+## What gets installed
+
+- Full DataTable package → `@components/datatable/**`
+- npm deps: `@tanstack/react-table`, `@tanstack/react-query`, `nuqs`, `motion`, …
+- shadcn UI deps: `table`, `checkbox`, `command`, `input`, …
+
+## After install
+
+```tsx
+import { DataTable, useBackendColumns, setDatatableFetcher } from "@/components/datatable";
+```
+
+If async filter URLs need your authenticated API client:
+
+```ts
+setDatatableFetcher(({ url, method, params }) =>
+  ApiService.fetchData({ url, method: method ?? "get", params }),
+);
+```
+
+Continue with [Quick start](./quick-start) or [Use cases](../use-cases).

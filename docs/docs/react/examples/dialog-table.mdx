@@ -1,0 +1,28 @@
+---
+title: Dialog table
+description: Embedded table without URL persistence
+---
+
+# Example: Dialog table
+
+```tsx
+<Dialog open={open} onOpenChange={setOpen}>
+  <DialogContent className="flex h-[80vh] flex-col">
+    <DialogHeader>
+      <DialogTitle>Select records</DialogTitle>
+    </DialogHeader>
+    <DataTable
+      columns={columns}
+      source={{ type: "server", options: { fetch, queryKey: ["picker", "list"] } }}
+      disableParamPersistence
+      fillHeight
+      enableToolbar
+      enablePagination
+      enableRowSelection
+      onSelectionChange={setSelected}
+    />
+  </DialogContent>
+</Dialog>
+```
+
+`disableParamPersistence` keeps dialog state out of the page URL. `fillHeight` centers loading/empty states in the remaining space.
