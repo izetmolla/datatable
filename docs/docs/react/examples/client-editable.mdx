@@ -1,0 +1,97 @@
+---
+title: Client editable cells
+description: Inline editing against local React state
+---
+
+# Example: Client editable cells
+
+Edit cells in memory — no list refetch. Persist with your own save handler when ready.
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import type { ColumnDef } from "@tanstack/react-table";
+import {
+  DataTable,
+  DataTableColumnHeader,
+  type CellEditEvent,
+} from "@/components/datatable";
+
+type Setting = {
+  id: string;
+  key: string;
+  value: string;
+  enabled: boolean;
+};
+
+const columns: ColumnDef<Setting>[] = [
+  {
+    id: "key",
+    accessorKey: "key",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="Key" />
+    ),
+    enableColumnFilter: true,
+    meta: { variant: "text", label: "Key" },
+  },
+  {
+    id: "value",
+    accessorKey: "value",
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="Value" />
+    ),
+    enableColumnFilter: true,
+    meta: { variant: "text", label: "Value", editable: true },
+  },
+  {
+    id: "enabled",
+    accessorKey: "enabled",
+    header: "Enabled",
+    meta: {
+      variant: "select",
+      label: "Enabled",
+      options: [
+        { label: "On", value: "true" },
+        { label: "Off", value: "false" },
+      ],
+      editable: { type: "checkbox" },
+    },
+    cell: ({ row }) => (row.original.enabled ? "On" : "Off"),
+  },
+];
+
+export function SettingsClientTable({ initial }: { initial: Setting[] }) {
+  const [rows, setRows] = useState(initial);
+
+  function onCellEdit(event: CellEditEvent<Setting>) {
+    const { row, columnId, value } = event;
+    setRows((prev) =>
+      prev.map((item) =>
+        item.id === row.id
+          ? {
+              ...item,
+              [columnId]:
+                columnId === "enabled" ? value === true || value === "true" : value,
+            }
+          : item,
+      ),
+    );
+  }
+
+  return (
+    <DataTable<Setting>
+      columns={columns}
+      source={{ type: "client", data: rows }}
+      enableToolbar
+      enablePagination
+      getRowId={(r) => r.id}
+      tableId="settings"
+      tableName="Settings"
+      onCellEdit={onCellEdit}
+    />
+  );
+}
+```
+
+Double-click an editable cell → commit → `onCellEdit` updates local state. Call your API inside `onCellEdit` if you need persistence.

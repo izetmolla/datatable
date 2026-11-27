@@ -5,7 +5,7 @@ description: In-browser filter, sort, and paginate with source.type client
 
 # Client mode
 
-Use for small datasets, pickers, or offline tables.
+Use `source.type: "client"` when all rows are already in memory. TanStack Table applies **filter, sort, and pagination in the browser** — no list API round-trip on page change.
 
 ```tsx
 <DataTable<Tag>
@@ -17,21 +17,71 @@ Use for small datasets, pickers, or offline tables.
 />
 ```
 
+## When to use
+
+| Good fit | Poor fit |
+|----------|----------|
+| &lt; ~500 rows after load | Large DB tables |
+| Data already fetched for a parent form | Need SQL-level filters |
+| Modal / drawer row pickers | Deep-linked filters across sessions (optional) |
+| Prototyping UI before the API exists | Accurate totals on huge tables |
+| Static enums, countries, feature flags | Server-owned authorization on every query |
+
 ## Behavior
 
-- TanStack `getFilteredRowModel` / `getSortedRowModel` / `getPaginationRowModel`  
-- No `useServerTableData` network calls  
-- URL persistence still works unless `disableParamPersistence`
+- `useDataTable` sets `serverSide: false`
+- Enables `getFilteredRowModel`, `getSortedRowModel`, `getPaginationRowModel`
+- **No** `useServerTableData` / `serializeServerTableParams`
+- URL keys (`page`, `perPage`, `sort`, column filters) still sync unless `disableParamPersistence`
+- Text filters debounce (~300ms) before updating state
 
-## Dialogs
+## Dialogs (no URL sync)
 
 ```tsx
 <DataTable
   source={{ type: "client", data: options }}
   disableParamPersistence
   fillHeight
+  stickyHeader
+  enableToolbar
+  enablePagination
   enableRowSelection
 />
 ```
 
-Local state provider keeps page/sort/filters out of the address bar.
+`disableParamPersistence` mounts local state — page/sort/filters stay out of the address bar.
+
+## Advanced filters
+
+`enableAdvancedFilter` works in client mode too (same `filters` JSON). For dialogs, prefer **simple toolbar filters** only to keep UX light.
+
+## Custom client `filterFn`
+
+Default text matching is TanStack’s client substring logic (not Postgres `iLike`). Override per column:
+
+```tsx
+{
+  id: "name",
+  accessorKey: "name",
+  enableColumnFilter: true,
+  meta: { variant: "text", label: "Name" },
+  filterFn: (row, id, value) =>
+    String(row.getValue(id)).toLowerCase().includes(String(value).toLowerCase()),
+}
+```
+
+## Migrating client → server
+
+1. Add Go list + columns endpoints  
+2. Switch `source` to `type: "server"` with `fetch` / `queryKey`  
+3. Align column `id`s with backend  
+4. Drop client-only `filterFn` overrides — operators run in SQL  
+
+## Examples
+
+- [Basic client table](./examples/client-table)  
+- [Client picker dialog](./examples/client-picker)  
+- [Client + row selection](./examples/client-selection)  
+- [Hybrid: server columns, client data](./examples/client-hybrid-columns)  
+- [Client + editable cells](./examples/client-editable)  
+- [Static lookup table](./examples/client-lookup)  

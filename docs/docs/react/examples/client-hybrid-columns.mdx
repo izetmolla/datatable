@@ -1,0 +1,55 @@
+---
+title: Hybrid columns + client data
+description: Load column defs from the API while keeping rows in memory
+---
+
+# Example: Hybrid — server columns, client data
+
+Reuse backend column metadata (variants, options, labels) without a paginated list API.
+
+```tsx
+"use client";
+
+import {
+  DataTable,
+  useBackendColumns,
+  type BackendColumnsResponse,
+} from "@/components/datatable";
+
+type PreviewRow = Record<string, unknown> & { id: string };
+
+async function getPreviewColumns() {
+  return ApiService.fetchData<BackendColumnsResponse>({
+    url: "/preview/columns",
+    method: "get",
+  });
+}
+
+export function PreviewClientTable({
+  rows,
+}: {
+  rows: PreviewRow[];
+}) {
+  const { columns, columnVisibility, isLoading, error } =
+    useBackendColumns<PreviewRow>({
+      fetchColumns: () => getPreviewColumns(),
+      queryKey: ["preview", "columns"],
+    });
+
+  if (isLoading || error) return null;
+
+  return (
+    <DataTable<PreviewRow>
+      columns={columns}
+      source={{ type: "client", data: rows }}
+      initialState={{ columnVisibility }}
+      enableToolbar
+      enableAdvancedFilter
+      enablePagination
+      getRowId={(r) => r.id}
+    />
+  );
+}
+```
+
+**Use when:** you want consistent filter UI with production columns, but the dataset is a preview, import draft, or already-loaded slice.
