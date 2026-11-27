@@ -9,6 +9,12 @@ const config: Config = {
 
   future: {
     v4: true,
+    // Cloudflare Pages (and similar CI) reject SWC's native-binding cache roots
+    // (/tmp, /opt/buildhome/.cache) → @swc/html fails with ERR_SWC_NATIVE_CACHE.
+    // Keep Faster; use html-minifier-terser for HTML instead.
+    faster: {
+      swcHtmlMinimizer: false,
+    },
   },
 
   url: 'https://datatable.izetmolla.com',

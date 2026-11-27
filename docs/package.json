@@ -48,5 +48,9 @@
   "engines": {
     "node": ">=20.0"
   },
-  "packageManager": "bun@1.4.5"
+  "packageManager": "bun@1.4.5",
+  "trustedDependencies": [
+    "@swc/core",
+    "core-js"
+  ]
 }
