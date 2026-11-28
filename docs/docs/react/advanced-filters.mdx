@@ -1,28 +1,49 @@
 ---
 title: Advanced filters
-description: Filter list, join operators, and nested groups
+description: Filter list, join operators, nested groups, and mode locks
 ---
 
 # Advanced filters
 
-## Enable
+## Enable (with toggle)
 
 ```tsx
 <DataTable enableToolbar enableAdvancedFilter ... />
 ```
 
+A single toolbar toggle switches simple ↔ advanced. Hover shows a tooltip for the current mode.
+
 Advanced UI activates when:
 
-1. The user toggles advanced mode in the toolbar, **or**  
+1. The user turns the toggle on, **or**  
 2. The URL already contains advanced `filters`
 
-Internally: `effectiveAdvancedFilter = enableAdvancedFilter && filterFlag`.
+Internally (when unlocked):  
+`effectiveAdvancedFilter = enableAdvancedFilter && filterFlag`.
+
+## Lock to one mode
+
+| Prop | Effect |
+|------|--------|
+| `simpleFiltersOnly` | Always simple filters; **hides** the mode switch |
+| `advancedFiltersOnly` | Always advanced filters; **hides** the mode switch |
+
+Both default to `false`. If both are `true`, `advancedFiltersOnly` wins.
+
+```tsx
+// Power-user page: advanced only, no toggle
+<DataTable enableToolbar advancedFiltersOnly ... />
+
+// Simple filters only (even if enableAdvancedFilter were set)
+<DataTable enableToolbar simpleFiltersOnly ... />
+```
 
 ## UI
 
 - `DataTableAdvancedToolbar`  
 - `DataTableFilterList` — sortable rules, operators per variant, nested groups  
-- Global `joinOperator` (`and` / `or`)
+- Global `joinOperator` (`and` / `or`)  
+- Reset button when advanced filters are applied (still shown when mode is locked)
 
 ## Serialized params
 
@@ -51,3 +72,7 @@ Simple per-column URL parsers are disabled while advanced mode is active.
 ```
 
 Must match Go `ExtractQuery` group parsing — covered by `filter-groups-contract` tests.
+
+## Examples
+
+→ [Filter mode locks](./examples/filter-mode-locks)

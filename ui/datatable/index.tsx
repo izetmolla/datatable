@@ -14,7 +14,10 @@ import * as React from "react";
 
 import { DataTableAdvancedToolbar } from "./components/data-table-advanced-toolbar";
 import { DataTableFilterList } from "./components/data-table-filter-list";
-import { DataTablePagination } from "./components/data-table-pagination";
+import {
+  DataTablePagination,
+  type DataTablePaginationOptions,
+} from "./components/data-table-pagination";
 import { DataTableToolbar } from "./components/data-table-toolbar";
 import { DataTableSortList } from "./components/data-table-sort-list";
 import {
@@ -37,12 +40,24 @@ import {
   useCreateDataTableLocalState,
 } from "./context/data-table-local-state";
 import type { UseServerTableDataOptions, ExtendedColumnSort } from "./types/data-table";
-import type { Table as TanStackTable, TableState } from "@tanstack/react-table";
+import type {
+  Row as TanStackRow,
+  Table as TanStackTable,
+  TableState,
+} from "@tanstack/react-table";
 import { cn } from "./lib/utils";
 import { getRequestErrorMessage } from "./lib/errors";
 import { DataTableEditableCell } from "./components/data-table-editable-cell";
 import { isColumnEditable, resolveCellEditorConfig } from "./lib/cell-editor";
 import type { CellEditEvent } from "./types/data-table";
+
+/** Per-row render args when `children` replaces the default table markup. */
+export type DataTableItemRenderProps<TData> = {
+  item: TData;
+  row: TanStackRow<TData>;
+  table: TanStackTable<TData>;
+  index: number;
+};
 
 /** Server-side data source: fetch on each paginate/sort/filter */
 export interface DataTableServerSource<TData> {
@@ -79,11 +94,34 @@ export interface DataTableProps<TData> {
   enableRowSelection?: boolean;
   /** Show toolbar with sort/filters */
   enableToolbar?: boolean;
-  /** Use advanced filter UI (filter list + join operator) */
+  /**
+   * Allow switching to advanced filter UI (filter list + join operator).
+   * Ignored when `simpleFiltersOnly` or `advancedFiltersOnly` is set.
+   */
   enableAdvancedFilter?: boolean;
-  /** Show pagination */
+  /**
+   * Lock the table to simple column filters and hide the mode switch.
+   * Defaults to false. Takes effect over `enableAdvancedFilter`.
+   * If both lock props are true, `advancedFiltersOnly` wins.
+   */
+  simpleFiltersOnly?: boolean;
+  /**
+   * Lock the table to advanced filters and hide the mode switch.
+   * Defaults to false. Implies advanced filter UI without needing the toggle.
+   */
+  advancedFiltersOnly?: boolean;
+  /** Show pagination bar. Default true. */
   enablePagination?: boolean;
-  /** When true, show total row count to the left of the rows-per-page selector */
+  /**
+   * Pagination layout / visibility.
+   * Use `variant` presets (`default` | `compact` | `minimal` | `simple`)
+   * and/or toggle individual parts (`showSelectedCount`, `showPerPage`, …).
+   */
+  pagination?: DataTablePaginationOptions;
+  /**
+   * When true, show total row count beside the rows-per-page selector.
+   * Prefer `pagination={{ showTotalRows: true }}`; this prop is kept for compatibility.
+   */
   showTotalRows?: boolean;
   /** Action bar when rows are selected. Can be a node or a render function receiving the table instance. */
   actionBar?: React.ReactNode | ((table: TanStackTable<TData>) => React.ReactNode);
@@ -115,6 +153,18 @@ export interface DataTableProps<TData> {
   tableName?: string;
   /** Called when an editable cell value is committed. Requires `meta.editable` on columns. */
   onCellEdit?: (event: CellEditEvent<TData>) => void;
+  /**
+   * When provided, skips the default `<table>` and renders this once per row instead.
+   * Toolbar, filters, pagination, and action bar still work as usual.
+   *
+   * @example
+   * ```tsx
+   * <DataTable columns={columns} source={source}>
+   *   {({ item }) => <MyCard key={item.id} user={item} />}
+   * </DataTable>
+   * ```
+   */
+  children?: (props: DataTableItemRenderProps<TData>) => React.ReactNode;
   className?: string;
 }
 
@@ -230,7 +280,10 @@ function DataTableCore<TData>({
   enableRowSelection = false,
   enableToolbar = true,
   enableAdvancedFilter = false,
+  simpleFiltersOnly = false,
+  advancedFiltersOnly = false,
   enablePagination = true,
+  pagination: paginationOptions,
   showTotalRows = false,
   fillHeight = false,
   stickyHeader = false,
@@ -240,6 +293,7 @@ function DataTableCore<TData>({
   tableId,
   tableName,
   onCellEdit,
+  children,
   className,
 }: DataTableProps<TData>) {
   const isServer = source.type === "server";
@@ -247,11 +301,31 @@ function DataTableCore<TData>({
   const listAllRecords = Boolean(isServer && serverOptions?.listAllRecords);
   const effectiveEnablePagination = enablePagination && !listAllRecords;
 
-  const { enableAdvancedFilter: enableAdvancedFilterFlag } =
-    useTableAdvancedOptions();
+  const lockAdvanced = advancedFiltersOnly;
+  const lockSimple = simpleFiltersOnly && !advancedFiltersOnly;
+  const showFilterModeToggle =
+    enableAdvancedFilter && !lockAdvanced && !lockSimple;
 
-  const effectiveAdvancedFilter =
-    enableAdvancedFilter && enableAdvancedFilterFlag;
+  const {
+    enableAdvancedFilter: enableAdvancedFilterFlag,
+    setFilterFlag,
+  } = useTableAdvancedOptions();
+
+  React.useEffect(() => {
+    if (lockAdvanced) {
+      void setFilterFlag("advancedFilters");
+      return;
+    }
+    if (lockSimple) {
+      void setFilterFlag(null);
+    }
+  }, [lockAdvanced, lockSimple, setFilterFlag]);
+
+  const effectiveAdvancedFilter = lockAdvanced
+    ? true
+    : lockSimple
+      ? false
+      : enableAdvancedFilter && enableAdvancedFilterFlag;
 
   const getRowId = React.useMemo(() => {
     if (getRowIdProp) return getRowIdProp;
@@ -379,7 +453,7 @@ function DataTableCore<TData>({
       <DataTableAdvancedToolbar
         table={table}
         clearColumnFilters={clearColumnFilters}
-        withoutAdvancedOptions={!enableAdvancedFilter}
+        hideFilterModeToggle={!showFilterModeToggle}
       >
         <DataTableSortList table={table} align="start" />
         <DataTableFilterList
@@ -395,7 +469,7 @@ function DataTableCore<TData>({
       <DataTableToolbar
         table={table}
         clearColumnFilters={clearColumnFilters}
-        withoutAdvancedOptions={!enableAdvancedFilter}
+        hideFilterModeToggle={!showFilterModeToggle}
       >
         {toolbarChildren}
         <DataTableSortList table={table} align="end" />
@@ -414,230 +488,284 @@ function DataTableCore<TData>({
       {toolbar ? (
         <div className={cn(fillHeight && "shrink-0")}>{toolbar}</div>
       ) : null}
-      <div
-        className={cn(
-          "rounded-md border",
-          fillHeight
-            ? "relative flex min-h-0 flex-1 flex-col overflow-hidden"
-            : "overflow-x-auto",
-        )}
-      >
-        {fillHeight && isLoading ? (
-          <div className="pointer-events-none absolute inset-0 z-[1] flex items-center justify-center bg-background/80 text-muted-foreground text-sm">
-            <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />
-            Loading...
-          </div>
-        ) : null}
-        {fillHeight && showErrorRow ? (
-          <div className="absolute inset-0 z-[1] flex items-center justify-center bg-background/80 px-4 text-center text-destructive text-sm">
-            <span className="font-medium">{displayedErrorMessage}</span>
-            {isServer && serverData.refetch ? (
-              <span className="ml-1 inline-flex items-center gap-1.5">
-                <span className="text-muted-foreground">·</span>
-                {isFetching ? (
-                  <Loader2
-                    className="size-4 shrink-0 animate-spin text-muted-foreground"
-                    aria-hidden
-                  />
-                ) : null}
-                <button
-                  type="button"
-                  disabled={isFetching}
-                  onClick={() => serverData.refetch()}
-                  className="underline underline-offset-2 hover:no-underline disabled:opacity-50 disabled:no-underline"
-                >
-                  Retry
-                </button>
-              </span>
-            ) : null}
-          </div>
-        ) : null}
-        {showEmptyOverlay ? (
-          <div className="pointer-events-none absolute inset-0 z-[1] flex items-center justify-center text-muted-foreground text-sm">
-            No results.
-          </div>
-        ) : null}
+      {children ? (
         <div
           className={cn(
-            (fillHeight || stickyHeader) && "min-h-0 flex-1 overflow-auto",
-            !fillHeight && stickyHeader && "max-h-[min(70vh,48rem)]",
+            "flex flex-col gap-2",
+            fillHeight && "relative min-h-0 flex-1 overflow-auto",
           )}
         >
-          <Table
-            className="border-separate border-spacing-0 [&_td]:border-b [&_td]:border-border [&_th]:border-b [&_th]:border-border"
-            containerClassName={isStickyHeader ? "overflow-visible" : undefined}
+          {showErrorRow ? (
+            <div className="flex min-h-24 items-center justify-center rounded-md border px-4 text-center text-destructive text-sm">
+              <span className="font-medium">{displayedErrorMessage}</span>
+              {isServer && serverData.refetch ? (
+                <span className="ml-1 inline-flex items-center gap-1.5">
+                  <span className="text-muted-foreground">·</span>
+                  {isFetching ? (
+                    <Loader2
+                      className="size-4 shrink-0 animate-spin text-muted-foreground"
+                      aria-hidden
+                    />
+                  ) : null}
+                  <button
+                    type="button"
+                    disabled={isFetching}
+                    onClick={() => serverData.refetch()}
+                    className="underline underline-offset-2 hover:no-underline disabled:opacity-50 disabled:no-underline"
+                  >
+                    Retry
+                  </button>
+                </span>
+              ) : null}
+            </div>
+          ) : isLoading ? (
+            <div className="flex min-h-24 items-center justify-center rounded-md border text-muted-foreground text-sm">
+              <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />
+              Loading...
+            </div>
+          ) : rowCount > 0 ? (
+            table.getRowModel().rows.map((row, index) => (
+              <React.Fragment key={row.id}>
+                {children({
+                  item: row.original,
+                  row,
+                  table,
+                  index,
+                })}
+              </React.Fragment>
+            ))
+          ) : (
+            <div className="flex min-h-24 items-center justify-center rounded-md border text-muted-foreground text-sm">
+              No results.
+            </div>
+          )}
+        </div>
+      ) : (
+        <div
+          className={cn(
+            "rounded-md border",
+            fillHeight
+              ? "relative flex min-h-0 flex-1 flex-col overflow-hidden"
+              : "overflow-x-auto",
+          )}
+        >
+          {fillHeight && isLoading ? (
+            <div className="pointer-events-none absolute inset-0 z-[1] flex items-center justify-center bg-background/80 text-muted-foreground text-sm">
+              <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />
+              Loading...
+            </div>
+          ) : null}
+          {fillHeight && showErrorRow ? (
+            <div className="absolute inset-0 z-[1] flex items-center justify-center bg-background/80 px-4 text-center text-destructive text-sm">
+              <span className="font-medium">{displayedErrorMessage}</span>
+              {isServer && serverData.refetch ? (
+                <span className="ml-1 inline-flex items-center gap-1.5">
+                  <span className="text-muted-foreground">·</span>
+                  {isFetching ? (
+                    <Loader2
+                      className="size-4 shrink-0 animate-spin text-muted-foreground"
+                      aria-hidden
+                    />
+                  ) : null}
+                  <button
+                    type="button"
+                    disabled={isFetching}
+                    onClick={() => serverData.refetch()}
+                    className="underline underline-offset-2 hover:no-underline disabled:opacity-50 disabled:no-underline"
+                  >
+                    Retry
+                  </button>
+                </span>
+              ) : null}
+            </div>
+          ) : null}
+          {showEmptyOverlay ? (
+            <div className="pointer-events-none absolute inset-0 z-[1] flex items-center justify-center text-muted-foreground text-sm">
+              No results.
+            </div>
+          ) : null}
+          <div
+            className={cn(
+              (fillHeight || stickyHeader) && "min-h-0 flex-1 overflow-auto",
+              !fillHeight && stickyHeader && "max-h-[min(70vh,48rem)]",
+            )}
           >
-            <TableHeader>
-              {table.getHeaderGroups().map((headerGroup) => (
-                <TableRow key={headerGroup.id} className={isStickyHeader ? "hover:bg-transparent" : undefined}>
-                  {headerGroup.headers.map((header) => {
-                    const isPinned = header.column.getIsPinned();
-                    const pinningStyle = isPinned
-                      ? getCommonPinningStyles({
-                        column: header.column,
-                        withBorder: true,
-                        layer: "header",
-                      })
-                      : {};
-                    return (
-                      <TableHead
-                        key={header.id}
-                        colSpan={header.colSpan}
-                        style={{
-                          ...pinningStyle,
-                          ...(isStickyHeader && !isPinned
-                            ? {
-                              top: 0,
-                              zIndex: 20,
-                            }
-                            : isStickyHeader && isPinned
+            <Table
+              className="border-separate border-spacing-0 [&_td]:border-b [&_td]:border-border [&_th]:border-b [&_th]:border-border"
+              containerClassName={isStickyHeader ? "overflow-visible" : undefined}
+            >
+              <TableHeader>
+                {table.getHeaderGroups().map((headerGroup) => (
+                  <TableRow key={headerGroup.id} className={isStickyHeader ? "hover:bg-transparent" : undefined}>
+                    {headerGroup.headers.map((header) => {
+                      const isPinned = header.column.getIsPinned();
+                      const pinningStyle = isPinned
+                        ? getCommonPinningStyles({
+                          column: header.column,
+                          withBorder: true,
+                          layer: "header",
+                        })
+                        : {};
+                      return (
+                        <TableHead
+                          key={header.id}
+                          colSpan={header.colSpan}
+                          style={{
+                            ...pinningStyle,
+                            ...(isStickyHeader && !isPinned
                               ? {
                                 top: 0,
+                                zIndex: 20,
                               }
-                              : {}),
-                        }}
-                        className={cn(
-                          header.column.columnDef.meta?.className,
-                          isPinned && "bg-background",
-                          isStickyHeader &&
-                          "sticky bg-background shadow-[inset_0_-1px_0_hsl(var(--border))]",
-                        )}
-                      >
-                        {header.isPlaceholder
-                          ? null
-                          : flexRender(
-                            header.column.columnDef.header,
-                            header.getContext(),
-                          )}
-                      </TableHead>
-                    );
-                  })}
-                </TableRow>
-              ))}
-            </TableHeader>
-            <TableBody>
-              {!fillHeight && showErrorRow ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={columnCount}
-                    className="h-24 text-center text-destructive"
-                  >
-                    <span className="font-medium">{displayedErrorMessage}</span>
-                    {isServer && serverData.refetch && (
-                      <span className="ml-1 inline-flex items-center gap-1.5">
-                        <span className="text-muted-foreground">·</span>
-                        {isFetching && (
-                          <Loader2
-                            className="size-4 shrink-0 animate-spin text-muted-foreground"
-                            aria-hidden
-                          />
-                        )}
-                        <button
-                          type="button"
-                          disabled={isFetching}
-                          onClick={() => serverData.refetch()}
-                          className="underline underline-offset-2 hover:no-underline disabled:opacity-50 disabled:no-underline"
-                        >
-                          Retry
-                        </button>
-                      </span>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ) : !fillHeight && isLoading ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={columnCount}
-                    className="h-24 text-center text-muted-foreground"
-                  >
-                    Loading...
-                  </TableCell>
-                </TableRow>
-              ) : rowCount > 0 ? (
-                table.getRowModel().rows.map((row) => (
-                  <TableRow
-                    key={row.id}
-                    data-state={row.getIsSelected() && "selected"}
-                    className="group/row"
-                  >
-                    {row.getVisibleCells().map((cell) => {
-                      const editorConfig =
-                        onCellEdit &&
-                          isColumnEditable(cell.column.id, cell.column.columnDef.meta)
-                          ? resolveCellEditorConfig(cell.column.columnDef.meta)
-                          : null;
-                      const isPinned = Boolean(cell.column.getIsPinned());
-
-                      return (
-                        <TableCell
-                          key={cell.id}
-                          style={getCommonPinningStyles({
-                            column: cell.column,
-                            withBorder:
-                              cell.column.getIsPinned() === "right" ||
-                              cell.column.getIsPinned() === "left",
-                          })}
+                              : isStickyHeader && isPinned
+                                ? {
+                                  top: 0,
+                                }
+                                : {}),
+                          }}
                           className={cn(
-                            cell.column.columnDef.meta?.className,
-                            cell.column.id === "actions" && "relative bg-background",
-                            isPinned &&
-                              "bg-background group-hover/row:bg-muted/50 group-data-[state=selected]/row:bg-muted",
-                            editorConfig && "p-0",
+                            header.column.columnDef.meta?.className,
+                            isPinned && "bg-background",
+                            isStickyHeader &&
+                            "sticky bg-background shadow-[inset_0_-1px_0_hsl(var(--border))]",
                           )}
                         >
-                          {editorConfig ? (
-                            <DataTableEditableCell
-                              cell={cell}
-                              editor={editorConfig}
-                              displayContent={flexRender(
-                                cell.column.columnDef.cell,
-                                cell.getContext(),
-                              )}
-                              onCommit={(value) =>
-                                onCellEdit?.({
-                                  tableId,
-                                  tableName,
-                                  rowId: row.id,
-                                  columnId: cell.column.id,
-                                  value,
-                                  previousValue: cell.getValue(),
-                                  row: row.original,
-                                })
-                              }
-                            />
-                          ) : (
-                            flexRender(
-                              cell.column.columnDef.cell,
-                              cell.getContext(),
-                            )
-                          )}
-                        </TableCell>
+                          {header.isPlaceholder
+                            ? null
+                            : flexRender(
+                              header.column.columnDef.header,
+                              header.getContext(),
+                            )}
+                        </TableHead>
                       );
                     })}
                   </TableRow>
-                ))
-              ) : !fillHeight ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={columnCount}
-                    className="h-24 text-center"
-                  >
-                    No results.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                <TableRow className="hover:bg-transparent">
-                  <TableCell
-                    colSpan={columnCount}
-                    className="h-px border-0 p-0"
-                    aria-hidden
-                  />
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
+                ))}
+              </TableHeader>
+              <TableBody>
+                {!fillHeight && showErrorRow ? (
+                  <TableRow>
+                    <TableCell
+                      colSpan={columnCount}
+                      className="h-24 text-center text-destructive"
+                    >
+                      <span className="font-medium">{displayedErrorMessage}</span>
+                      {isServer && serverData.refetch && (
+                        <span className="ml-1 inline-flex items-center gap-1.5">
+                          <span className="text-muted-foreground">·</span>
+                          {isFetching && (
+                            <Loader2
+                              className="size-4 shrink-0 animate-spin text-muted-foreground"
+                              aria-hidden
+                            />
+                          )}
+                          <button
+                            type="button"
+                            disabled={isFetching}
+                            onClick={() => serverData.refetch()}
+                            className="underline underline-offset-2 hover:no-underline disabled:opacity-50 disabled:no-underline"
+                          >
+                            Retry
+                          </button>
+                        </span>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ) : !fillHeight && isLoading ? (
+                  <TableRow>
+                    <TableCell
+                      colSpan={columnCount}
+                      className="h-24 text-center text-muted-foreground"
+                    >
+                      Loading...
+                    </TableCell>
+                  </TableRow>
+                ) : rowCount > 0 ? (
+                  table.getRowModel().rows.map((row) => (
+                    <TableRow
+                      key={row.id}
+                      data-state={row.getIsSelected() && "selected"}
+                      className="group/row"
+                    >
+                      {row.getVisibleCells().map((cell) => {
+                        const editorConfig =
+                          onCellEdit &&
+                            isColumnEditable(cell.column.id, cell.column.columnDef.meta)
+                            ? resolveCellEditorConfig(cell.column.columnDef.meta)
+                            : null;
+                        const isPinned = Boolean(cell.column.getIsPinned());
+
+                        return (
+                          <TableCell
+                            key={cell.id}
+                            style={getCommonPinningStyles({
+                              column: cell.column,
+                              withBorder:
+                                cell.column.getIsPinned() === "right" ||
+                                cell.column.getIsPinned() === "left",
+                            })}
+                            className={cn(
+                              cell.column.columnDef.meta?.className,
+                              cell.column.id === "actions" && "relative bg-background",
+                              isPinned &&
+                                "bg-background group-hover/row:bg-muted/50 group-data-[state=selected]/row:bg-muted",
+                              editorConfig && "p-0",
+                            )}
+                          >
+                            {editorConfig ? (
+                              <DataTableEditableCell
+                                cell={cell}
+                                editor={editorConfig}
+                                displayContent={flexRender(
+                                  cell.column.columnDef.cell,
+                                  cell.getContext(),
+                                )}
+                                onCommit={(value) =>
+                                  onCellEdit?.({
+                                    tableId,
+                                    tableName,
+                                    rowId: row.id,
+                                    columnId: cell.column.id,
+                                    value,
+                                    previousValue: cell.getValue(),
+                                    row: row.original,
+                                  })
+                                }
+                              />
+                            ) : (
+                              flexRender(
+                                cell.column.columnDef.cell,
+                                cell.getContext(),
+                              )
+                            )}
+                          </TableCell>
+                        );
+                      })}
+                    </TableRow>
+                  ))
+                ) : !fillHeight ? (
+                  <TableRow>
+                    <TableCell
+                      colSpan={columnCount}
+                      className="h-24 text-center"
+                    >
+                      No results.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  <TableRow className="hover:bg-transparent">
+                    <TableCell
+                      colSpan={columnCount}
+                      className="h-px border-0 p-0"
+                      aria-hidden
+                    />
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
         </div>
-      </div>
+      )}
       <div className={cn("flex flex-col gap-2.5", fillHeight && "shrink-0")}>
         {effectiveEnablePagination && (
           <DataTablePagination
@@ -646,6 +774,7 @@ function DataTableCore<TData>({
             serverSide={isServer}
             showTotalRows={showTotalRows}
             totalRows={totalRows}
+            options={paginationOptions}
           />
         )}
         {actionBar &&
@@ -663,7 +792,14 @@ export { DataTableToolbar } from "./components/data-table-toolbar";
 export { DataTableSortList } from "./components/data-table-sort-list";
 export { DataTableFilterList } from "./components/data-table-filter-list";
 export { DataTableFilterMenu } from "./components/data-table-filter-menu";
-export { DataTablePagination } from "./components/data-table-pagination";
+export {
+  DataTablePagination,
+  resolvePaginationOptions,
+} from "./components/data-table-pagination";
+export type {
+  DataTablePaginationOptions,
+  DataTablePaginationVariant,
+} from "./components/data-table-pagination";
 export { DataTableColumnHeader } from "./components/data-table-column-header";
 export { DataTableEditableCell } from "./components/data-table-editable-cell";
 export { DataTableSkeleton } from "./components/data-table-skeleton";

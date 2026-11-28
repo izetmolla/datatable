@@ -60,6 +60,12 @@ You can skip the adapters and run SQL yourself with `ConditionsFromFilters` + `O
 | URL | Column id keys (or `columnFilters` when serialized) | `filters` JSON + `filterFlag=advancedFilters` |
 | Backend | `columnFilters` → `TableQuery.Filters` | `filters` replaces simple filters |
 
+Lock with `simpleFiltersOnly` / `advancedFiltersOnly` (hides the mode toggle). Without locks, `enableAdvancedFilter` shows a single toggle with tooltip. See [Advanced filters](./react/advanced-filters).
+
+## Custom row layout
+
+`<DataTable>` accepts optional `children={({ item, row }) => …})` to replace the default `<table>` with a custom per-row UI while keeping toolbar and pagination.
+
 ## Packages map
 
 | Path | Role |

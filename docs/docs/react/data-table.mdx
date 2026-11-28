@@ -9,27 +9,87 @@ Single entry component for server and client tables.
 
 ## Props
 
-| Prop | Type | Description |
-|------|------|-------------|
-| `columns` | `ColumnDef<T>[]` | TanStack columns |
-| `source` | `{ type: "server", options }` \| `{ type: "client", data }` | Data source |
-| `initialState` | Partial table state + `sorting` | Initial sort/visibility/pinning |
-| `getRowId` | `(row) => string` | Stable row id |
-| `rowIdKey` | `keyof T` | Fallback id field if no `getRowId` |
-| `enableRowSelection` | `boolean` | Checkbox column + selection |
-| `enableToolbar` | `boolean` | Sort/filter toolbar |
-| `enableAdvancedFilter` | `boolean` | Allow advanced mode toggle |
-| `enablePagination` | `boolean` | Pagination footer |
-| `showTotalRows` | `boolean` | Show total beside page size |
-| `actionBar` | `ReactNode` \| `(table) => ReactNode` | Bulk actions when selected |
-| `toolbarChildren` | `ReactNode` | Extra toolbar controls |
-| `onSelectionChange` | `(rows) => void` | Selection callback |
-| `disableParamPersistence` | `boolean` | Keep state in memory (dialogs) |
-| `fillHeight` | `boolean` | Stretch body for dialogs |
-| `stickyHeader` | `boolean` | Sticky column headers |
-| `tableId` / `tableName` | `string` | Included in cell edit events |
-| `onCellEdit` | `(event) => void` | Inline edit commit |
-| `className` | `string` | Wrapper class |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `columns` | `ColumnDef<T>[]` | — | TanStack columns |
+| `source` | `{ type: "server", options }` \| `{ type: "client", data }` | — | Data source |
+| `initialState` | Partial table state + `sorting` | — | Initial sort/visibility/pinning |
+| `getRowId` | `(row) => string` | — | Stable row id |
+| `rowIdKey` | `keyof T` | — | Fallback id field if no `getRowId` |
+| `enableRowSelection` | `boolean` | `false` | Checkbox column + selection |
+| `enableToolbar` | `boolean` | `true` | Sort/filter toolbar |
+| `enableAdvancedFilter` | `boolean` | `false` | Allow advanced mode toggle |
+| `simpleFiltersOnly` | `boolean` | `false` | Lock simple filters; hide mode switch |
+| `advancedFiltersOnly` | `boolean` | `false` | Lock advanced filters; hide mode switch |
+| `enablePagination` | `boolean` | `true` | Show pagination bar |
+| `pagination` | `DataTablePaginationOptions` | — | Layout preset + part visibility |
+| `showTotalRows` | `boolean` | `false` | Total beside page size (prefer `pagination.showTotalRows`) |
+| `actionBar` | `ReactNode` \| `(table) => ReactNode` | — | Bulk actions when selected |
+| `toolbarChildren` | `ReactNode` | — | Extra toolbar controls |
+| `onSelectionChange` | `(rows) => void` | — | Selection callback |
+| `disableParamPersistence` | `boolean` | `false` | Keep state in memory (dialogs) |
+| `fillHeight` | `boolean` | `false` | Stretch body for dialogs |
+| `stickyHeader` | `boolean` | `false` | Sticky column headers |
+| `tableId` / `tableName` | `string` | — | Included in cell edit events |
+| `onCellEdit` | `(event) => void` | — | Inline edit commit |
+| `children` | `(props) => ReactNode` | — | Custom per-row layout (skips `<table>`) |
+| `className` | `string` | — | Wrapper class |
+
+### Filter mode locks
+
+```tsx
+// Simple column filters only — no switch button
+<DataTable simpleFiltersOnly ... />
+
+// Advanced filters only — no switch button
+<DataTable advancedFiltersOnly ... />
+```
+
+If both are `true`, `advancedFiltersOnly` wins. When either is set, the toolbar mode toggle is hidden.
+
+With `enableAdvancedFilter` (and neither lock), a single toggle button switches simple ↔ advanced and shows a tooltip for the current mode.
+
+### Custom item layout (`children`)
+
+Pass a render function to replace the default bordered `<table>` while keeping toolbar, filters, pagination, and the action bar:
+
+```tsx
+<DataTable<User> columns={columns} source={source} enableToolbar enablePagination>
+  {({ item, row, table, index }) => (
+    <div key={item.id} className="rounded-md border p-3">
+      {item.name} · {item.id}
+    </div>
+  )}
+</DataTable>
+```
+
+`children` receives `{ item, row, table, index }` once per visible row.
+
+### Pagination config
+
+```tsx
+<DataTable
+  enablePagination
+  pagination={{
+    variant: "compact", // default | compact | minimal | simple
+    showSelectedCount: false,
+    showPerPage: true,
+    showTotalRows: true,
+    showPageInfo: true,
+    showPageButtons: true,
+    showFirstLastButtons: true,
+    perPageOptions: [10, 20, 50],
+  }}
+/>
+```
+
+See [Sorting & pagination](./sorting-pagination).
+
+### Examples
+
+- [Custom item layout](./examples/custom-item-layout)  
+- [Filter mode locks](./examples/filter-mode-locks)  
+- [Pagination config](./examples/pagination-config)  
 
 ## Subcomponents (advanced)
 
@@ -46,6 +106,6 @@ Also exported for custom layouts:
 1. Optional `DataTableLocalStateProvider` when URL persistence is off  
 2. `useServerTableData` when `source.type === "server"`  
 3. `useDataTable` binds TanStack ↔ URL/local state  
-4. Toolbar switches simple ↔ advanced based on `filterFlag` / URL filters  
+4. Toolbar switches simple ↔ advanced based on locks / `filterFlag` / URL filters  
 
 See [Architecture](../architecture).

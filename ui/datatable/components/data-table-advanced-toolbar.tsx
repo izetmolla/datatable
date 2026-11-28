@@ -9,6 +9,9 @@ import {
 
 interface DataTableAdvancedToolbarProps<TData>
   extends React.ComponentProps<"div"> {
+  /** Hide the simple/advanced filter mode switch (reset still shows). */
+  hideFilterModeToggle?: boolean;
+  /** @deprecated Use `hideFilterModeToggle` */
   withoutAdvancedOptions?: boolean;
   table: Table<TData>;
   clearColumnFilters?: () => void;
@@ -18,10 +21,13 @@ export function DataTableAdvancedToolbar<TData>({
   table,
   children,
   className,
+  hideFilterModeToggle,
   withoutAdvancedOptions,
   clearColumnFilters,
   ...props
 }: DataTableAdvancedToolbarProps<TData>) {
+  const hideToggle = hideFilterModeToggle ?? withoutAdvancedOptions;
+
   return (
     <div
       role="toolbar"
@@ -34,10 +40,10 @@ export function DataTableAdvancedToolbar<TData>({
     >
       <div className="flex flex-1 flex-wrap items-center gap-2">
         {children}
-        {!withoutAdvancedOptions && <DataTableAdvancedResetButton />}
+        <DataTableAdvancedResetButton />
       </div>
       <div className="flex items-center gap-2">
-        {!withoutAdvancedOptions && (
+        {!hideToggle && (
           <DataTableAdvancedOptions clearColumnFilters={clearColumnFilters} />
         )}
       </div>

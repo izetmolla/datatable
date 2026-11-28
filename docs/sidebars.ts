@@ -76,6 +76,9 @@ const sidebars: SidebarsConfig = {
           items: [
             'react/examples/users-list',
             'react/examples/custom-cells',
+            'react/examples/custom-item-layout',
+            'react/examples/filter-mode-locks',
+            'react/examples/pagination-config',
             'react/examples/action-bar',
             'react/examples/export-selected',
             'react/examples/dialog-table',

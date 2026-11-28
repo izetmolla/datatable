@@ -18,6 +18,9 @@ import { useDebouncedCallback } from "../hooks/use-debounced-callback";
 import { DataTableAdvancedOptions } from "./data-table-advanced-options";
 
 interface DataTableToolbarProps<TData> extends React.ComponentProps<"div"> {
+  /** Hide the simple/advanced filter mode switch. */
+  hideFilterModeToggle?: boolean;
+  /** @deprecated Use `hideFilterModeToggle` */
   withoutAdvancedOptions?: boolean;
   table: Table<TData>;
   clearColumnFilters?: () => void;
@@ -27,10 +30,12 @@ export function DataTableToolbar<TData>({
   table,
   children,
   className,
+  hideFilterModeToggle,
   withoutAdvancedOptions,
   clearColumnFilters,
   ...props
 }: DataTableToolbarProps<TData>) {
+  const hideToggle = hideFilterModeToggle ?? withoutAdvancedOptions;
   const isFiltered = table.getState().columnFilters.length > 0;
   const localState = useOptionalDataTableLocalState();
   const [, setUrlSorting] = useQueryState(QUERY_KEYS.SORT, parseAsString);
@@ -87,7 +92,7 @@ export function DataTableToolbar<TData>({
       </div>
       <div className="flex items-center gap-2">
         {children}
-        {!withoutAdvancedOptions && (
+        {!hideToggle && (
           <DataTableAdvancedOptions clearColumnFilters={clearColumnFilters} />
         )}
       </div>

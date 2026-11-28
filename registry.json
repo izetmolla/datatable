@@ -7,7 +7,7 @@
       "name": "datatable",
       "type": "registry:block",
       "title": "DataTable",
-      "description": "Self-contained server/client DataTable for React (TanStack Table + nuqs + React Query) with advanced filters, sorting, pagination, editable cells, and row selection. Pair with github.com/izetmolla/datatable on the Go backend.",
+      "description": "Self-contained server/client DataTable for React (TanStack Table + nuqs + React Query).",
       "author": "Izet Molla (https://izetmolla.com)",
       "dependencies": [
         "@base-ui/react",
@@ -49,7 +49,7 @@
         "filters",
         "tanstack"
       ],
-      "docs": "## DataTable\n\nInstalls under `components/datatable`. Self-contained utilities (`cn`, dates, errors, mobile hook, HTTP). Only shadcn UI primitives are external.\n\n### Install (CLI)\n\n```bash\n# Raw GitHub URL (v1)\nbunx shadcn@latest add https://raw.githubusercontent.com/izetmolla/datatable/main/registry/v1.json\n\n# Or GitHub registry address\nbunx shadcn@latest add izetmolla/datatable/datatable\n```\n\n### Authenticated async filters\n\n```ts\nimport { setDatatableFetcher } from \"@/components/datatable\"\nsetDatatableFetcher(({ url, method, params }) => ApiService.fetchData({ url, method: method ?? \"get\", params }))\n```\n\nDocs: https://datatable.izetmolla.com\n",
+      "docs": "## DataTable\n\n```bash\nbunx shadcn@latest add https://raw.githubusercontent.com/izetmolla/datatable/main/registry/v1.json\nbunx shadcn@latest add izetmolla/datatable/datatable\n```\n",
       "files": [
         {
           "path": "ui/datatable/components/data-table-action-bar.tsx",

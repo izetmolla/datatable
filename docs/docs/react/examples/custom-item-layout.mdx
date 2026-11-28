@@ -1,0 +1,107 @@
+---
+title: Custom item layout
+description: Replace the table body with a per-row children render prop
+---
+
+# Example: Custom item layout
+
+Pass `children` to skip the default bordered `<table>` and render cards (or any custom UI) per row. Toolbar, filters, pagination, and the action bar still work.
+
+Admin Console reference: `pages/users/pages/list.v1`.
+
+## Card list with selection
+
+```tsx
+<DataTable<User>
+  tableId="users-v1"
+  tableName="Users"
+  columns={columns}
+  source={{
+    type: "server",
+    options: {
+      fetch: (params) => getUsersList(params),
+      queryKey: (params) => ["usersPageV1", "list", params],
+      initialPerPage: 10,
+      initialSorting: [{ id: "created_at", desc: true }],
+    },
+  }}
+  initialState={{
+    sorting: [{ id: "created_at", desc: true }],
+    columnVisibility,
+  }}
+  getRowId={(row) => row.id}
+  enableToolbar
+  enableAdvancedFilter
+  enablePagination
+  enableRowSelection
+  showTotalRows
+  pagination={{ variant: "compact" }}
+  actionBar={(table) => <UsersTableActionBar table={table} />}
+>
+  {({ item, row }) => {
+    const name = String(item.name ?? "");
+    const email = String(item.email ?? "");
+    const roles = Array.isArray(item.roles)
+      ? item.roles.map(String)
+      : [];
+
+    return (
+      <div
+        data-state={row.getIsSelected() && "selected"}
+        className="flex items-start gap-3 rounded-md border p-3 data-[state=selected]:bg-muted/50"
+      >
+        <Checkbox
+          checked={row.getIsSelected()}
+          onCheckedChange={(value) => row.toggleSelected(!!value)}
+          aria-label={`Select ${name || email || item.id}`}
+          className="mt-1"
+        />
+        <Avatar className="size-10">
+          {item.avatar ? <AvatarImage src={String(item.avatar)} alt={name} /> : null}
+          <AvatarFallback>{name.slice(0, 2).toUpperCase() || "?"}</AvatarFallback>
+        </Avatar>
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="truncate font-medium">{name || "—"}</span>
+            <span className="text-muted-foreground truncate text-sm">
+              {email || item.id}
+            </span>
+          </div>
+          {roles.length > 0 ? (
+            <div className="flex flex-wrap gap-1">
+              {roles.map((role) => (
+                <Badge key={role} variant="secondary">
+                  {role}
+                </Badge>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      </div>
+    );
+  }}
+</DataTable>
+```
+
+## Minimal
+
+```tsx
+<DataTable columns={columns} source={source} enableToolbar enablePagination>
+  {({ item }) => (
+    <>
+      my custom component items {item.id}
+    </>
+  )}
+</DataTable>
+```
+
+## Render args
+
+| Key | Type | Description |
+|-----|------|-------------|
+| `item` | `TData` | Row original record |
+| `row` | `Row<TData>` | TanStack row (selection, etc.) |
+| `table` | `Table<TData>` | Table instance |
+| `index` | `number` | Index in the current page |
+
+Without `children`, the default HTML table is rendered as usual.

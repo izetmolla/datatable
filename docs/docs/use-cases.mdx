@@ -23,9 +23,26 @@ Pick a pattern that matches your product surface, then jump to the matching exam
 
 **Need:** Nested AND/OR groups, operators per column, join operator.
 
-Enable `enableAdvancedFilter`; backend already parses `filters` JSON groups.
+Enable `enableAdvancedFilter`; backend already parses `filters` JSON groups.  
+Lock with `advancedFiltersOnly` / `simpleFiltersOnly` when the page should not offer the mode toggle.
 
-→ [Advanced filters](./react/advanced-filters) · [Nested filters (Go)](./go/examples/nested-filters)
+→ [Advanced filters](./react/advanced-filters) · [Filter mode locks](./react/examples/filter-mode-locks) · [Nested filters (Go)](./go/examples/nested-filters)
+
+## Custom row / card layout
+
+**Need:** Card list or custom DOM instead of the HTML table, with the same filters and pagination.
+
+Pass `children={({ item, row }) => …}` on `<DataTable>`.
+
+→ [Custom item layout](./react/examples/custom-item-layout) · [DataTable props](./react/data-table)
+
+## Pagination layout
+
+**Need:** Hide selected-count, rows-per-page, page label, or nav buttons — or use a preset.
+
+`enablePagination` + `pagination={{ variant, showPerPage, … }}`.
+
+→ [Pagination config](./react/examples/pagination-config) · [Sorting & pagination](./react/sorting-pagination)
 
 ## Dependent select options
 

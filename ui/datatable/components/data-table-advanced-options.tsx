@@ -1,9 +1,14 @@
 "use client";
 
 import { useQueryState, parseAsString } from "nuqs";
-import { FileSpreadsheetIcon, ListFilter, RotateCcw } from "lucide-react";
+import { FileSpreadsheetIcon, RotateCcw } from "lucide-react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { Button } from "./ui/button";
-import { ToggleGroup, ToggleGroupItem } from "./ui/toggle-group";
+import { Toggle } from "./ui/toggle";
 import * as React from "react";
 
 import { useOptionalDataTableLocalState } from "../context/data-table-local-state";
@@ -127,52 +132,47 @@ export function DataTableAdvancedOptions({
     parseAsString
   );
 
-  const currentValue =
-    filterFlag === ADVANCED_VALUE ? ADVANCED_VALUE : SIMPLE_VALUE;
+  const isAdvanced = filterFlag === ADVANCED_VALUE;
+  const tooltipLabel = isAdvanced
+    ? "Advanced filters (on) — click for simple filters"
+    : "Advanced filters (off) — click for advanced filters";
 
-  const handleModeChange = (value: string | null) => {
-    if (value === SIMPLE_VALUE) {
-      if (localState) {
-        localState.clearAdvancedFilters();
-      } else {
-        setUrlFilters(null);
-        setUrlJoinOperator(null);
-      }
-      setFilterFlag(null);
-    } else if (value === ADVANCED_VALUE) {
+  const handleToggle = (pressed: boolean) => {
+    if (pressed) {
       clearColumnFilters?.();
       setFilterFlag(ADVANCED_VALUE);
+      return;
     }
+    if (localState) {
+      localState.clearAdvancedFilters();
+    } else {
+      setUrlFilters(null);
+      setUrlJoinOperator(null);
+    }
+    setFilterFlag(null);
   };
 
   return (
-    <ToggleGroup
-      value={[currentValue]}
-      onValueChange={(values) => {
-        const value = values[0];
-        if (value) {
-          handleModeChange(value);
-        }
-      }}
-      variant="outline"
-      size="sm"
-      className="h-8"
-    >
-      <ToggleGroupItem
-        value={SIMPLE_VALUE}
-        aria-label="Simple filters"
-        className="size-8 p-0"
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Toggle
+          variant="outline"
+          size="sm"
+          pressed={isAdvanced}
+          onPressedChange={handleToggle}
+          aria-label={tooltipLabel}
+          className="size-8 p-0"
+        >
+          <FileSpreadsheetIcon className="size-4" />
+        </Toggle>
+      </TooltipTrigger>
+      <TooltipContent
+        sideOffset={6}
+        className="border bg-accent font-semibold text-foreground dark:bg-zinc-900 [&>span]:hidden"
       >
-        <ListFilter className="size-4" />
-      </ToggleGroupItem>
-      <ToggleGroupItem
-        value={ADVANCED_VALUE}
-        aria-label="Advanced filters"
-        className="size-8 p-0"
-      >
-        <FileSpreadsheetIcon className="size-4" />
-      </ToggleGroupItem>
-    </ToggleGroup>
+        <p>{tooltipLabel}</p>
+      </TooltipContent>
+    </Tooltip>
   );
 }
 

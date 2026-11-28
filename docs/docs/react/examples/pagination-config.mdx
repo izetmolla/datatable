@@ -1,0 +1,82 @@
+---
+title: Pagination config
+description: Hide parts of the pagination bar or pick a layout variant
+---
+
+# Example: Pagination config
+
+Hide the whole bar with `enablePagination={false}`, or configure parts via `pagination`.
+
+## Variants
+
+```tsx
+// Full bar (selected count + rows/page + page info + first/prev/next/last)
+<DataTable enablePagination pagination={{ variant: "default" }} ... />
+
+// No "X of Y selected" — denser footer
+<DataTable enablePagination pagination={{ variant: "compact", showTotalRows: true }} ... />
+
+// Page label + prev/next only
+<DataTable enablePagination pagination={{ variant: "minimal" }} ... />
+
+// Prev/next buttons only
+<DataTable enablePagination pagination={{ variant: "simple" }} ... />
+```
+
+| Variant | Selected | Rows/page | Page info | Buttons |
+|---------|----------|-----------|-----------|---------|
+| `default` | yes | yes | yes | first / prev / next / last |
+| `compact` | no | yes | yes | first / prev / next / last |
+| `minimal` | no | no | yes | prev / next |
+| `simple` | no | no | no | prev / next |
+
+## Pick individual parts
+
+Override any preset flag:
+
+```tsx
+<DataTable
+  columns={columns}
+  source={source}
+  enableToolbar
+  enablePagination
+  enableRowSelection
+  pagination={{
+    variant: "default",
+    showSelectedCount: false,   // hide "0 of 10 row(s) selected."
+    showPerPage: true,          // keep "Rows per page"
+    showTotalRows: true,        // "(251 rows)"
+    showPageInfo: true,         // "Page 1 of 26"
+    showPageButtons: true,
+    showFirstLastButtons: false, // hide first/last, keep prev/next
+    perPageOptions: [10, 20, 50, 100],
+  }}
+/>
+```
+
+## Hide pagination entirely
+
+```tsx
+<DataTable
+  enablePagination={false}
+  // still can fetch a fixed page via source.options.initialPerPage
+  ...
+/>
+```
+
+## Dialog with compact footer
+
+```tsx
+<DataTable
+  columns={columns}
+  source={source}
+  disableParamPersistence
+  fillHeight
+  enableToolbar
+  simpleFiltersOnly
+  enablePagination
+  pagination={{ variant: "minimal" }}
+/>
+```
+
+See [Sorting & pagination](../sorting-pagination).

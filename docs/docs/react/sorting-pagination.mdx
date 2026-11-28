@@ -1,6 +1,6 @@
 ---
 title: Sorting & pagination
-description: Multi-sort toolbar, column headers, and pagination controls
+description: Multi-sort toolbar, column headers, and configurable pagination
 ---
 
 # Sorting & pagination
@@ -19,14 +19,55 @@ Server mode sets `manualSorting: true`.
 
 ## Pagination
 
-`DataTablePagination` provides:
+Master switch: `enablePagination` (default `true`). Set `false` to hide the whole bar.
 
-- Rows-per-page select (includes large presets and all-rows)  
-- First / prev / next / last  
-- Optional total (`showTotalRows`)  
-- Selection summary when rows are selected  
+Configure layout with the `pagination` prop:
+
+```tsx
+<DataTable
+  enablePagination
+  pagination={{
+    variant: "default",
+    showSelectedCount: true,
+    showPerPage: true,
+    showTotalRows: true,
+    showPageInfo: true,
+    showPageButtons: true,
+    showFirstLastButtons: true,
+    perPageOptions: [10, 20, 50, 100],
+  }}
+/>
+```
+
+### Variants
+
+| Variant | Selected count | Rows/page | Page info | Buttons |
+|---------|----------------|-----------|-----------|---------|
+| `default` | yes | yes | yes | first / prev / next / last |
+| `compact` | no | yes | yes | first / prev / next / last |
+| `minimal` | no | no | yes | prev / next |
+| `simple` | no | no | no | prev / next |
+
+Individual flags override the preset. `showTotalRows` on `DataTable` still works for compatibility; prefer `pagination.showTotalRows`.
+
+### Parts
+
+| Flag | UI |
+|------|----|
+| `showSelectedCount` | `X of Y row(s) selected.` |
+| `showPerPage` | Rows-per-page select |
+| `showTotalRows` | `(N rows)` beside page size |
+| `showPageInfo` | `Page X of Y` |
+| `showPageButtons` | Navigation buttons |
+| `showFirstLastButtons` | First / last (when page buttons are on) |
+
+### URL / API
 
 URL: `page` (1-based), `perPage` (`-1` = all).  
 API: `pagination[page]`, `pagination[perPage]`.
 
 Server mode uses `manualPagination` and `pageCount` from the API.
+
+## Examples
+
+→ [Pagination config](./examples/pagination-config)

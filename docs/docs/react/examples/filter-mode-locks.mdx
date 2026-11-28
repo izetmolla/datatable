@@ -1,0 +1,83 @@
+---
+title: Filter mode locks
+description: Lock simple or advanced filters and hide the mode switch
+---
+
+# Example: Filter mode locks
+
+By default, `enableAdvancedFilter` shows a single toolbar toggle (with tooltip) to switch simple ↔ advanced.
+
+Use lock props when the page should never offer that switch.
+
+## Advanced filters only
+
+Power-user list: always show the filter list / join operator UI.
+
+```tsx
+<DataTable<User>
+  columns={columns}
+  source={{
+    type: "server",
+    options: {
+      fetch: (params) => getUsersList(params),
+      queryKey: (params) => ["users", "advanced", params],
+      initialPerPage: 20,
+    },
+  }}
+  getRowId={(row) => row.id}
+  enableToolbar
+  advancedFiltersOnly
+  enablePagination
+  pagination={{ variant: "compact", showTotalRows: true }}
+/>
+```
+
+- Mode switch is **hidden**
+- Advanced reset button still appears when filters are applied
+- URL uses `filters` + `filterFlag=advancedFilters`
+
+## Simple filters only
+
+Column toolbar filters only — no advanced mode.
+
+```tsx
+<DataTable<User>
+  columns={columns}
+  source={{
+    type: "server",
+    options: {
+      fetch: (params) => getUsersList(params),
+      queryKey: (params) => ["users", "simple", params],
+      initialPerPage: 10,
+    },
+  }}
+  getRowId={(row) => row.id}
+  enableToolbar
+  simpleFiltersOnly
+  enablePagination
+/>
+```
+
+## Toggle enabled (default unlock)
+
+```tsx
+<DataTable
+  enableToolbar
+  enableAdvancedFilter
+  // neither simpleFiltersOnly nor advancedFiltersOnly
+  ...
+/>
+```
+
+Users can flip between modes with the spreadsheet toggle; tooltip describes on/off state.
+
+## Rules
+
+| Props | Result |
+|-------|--------|
+| neither lock | Toggle shown when `enableAdvancedFilter` |
+| `simpleFiltersOnly` | Simple UI; toggle hidden |
+| `advancedFiltersOnly` | Advanced UI; toggle hidden |
+| both `true` | `advancedFiltersOnly` wins |
+
+See [Advanced filters](../advanced-filters).
